@@ -418,7 +418,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   const ribbonLoosening = ribbonPhase === 'loosening';
   const ribbonFocused = ribbonPhase === 'focused';
 
-  const cakeVisible = (stage === 5 && cakeStep >= 2) || stage === 6 || (stage === 5 && isCelebrated);
+  const cakeVisible = (stage === 5 && cakeStep >= 1) || stage === 6 || (stage === 5 && isCelebrated);
   const cakeCandlesVisible = (stage === 5 && cakeStep >= 3) || stage === 6 || (stage === 5 && isCelebrated);
   const cakeCandlesLit = (stage === 5 && cakeStep >= 4) || stage === 6 || (stage === 5 && isCelebrated);
 
@@ -645,8 +645,8 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               transformStyle: 'preserve-3d',
               transform:
                 stage >= 5 && isCelebrated
-                  ? 'rotateX(8deg) rotateY(-25deg) translateY(-8px) scale(0.92)'
-                  : 'rotateX(10deg) rotateY(-30deg) translateY(0px) scale(1)'
+                  ? 'rotateX(13deg) rotateY(-37deg) translateY(-8px) scale(0.92)'
+                  : 'rotateX(15deg) rotateY(-38deg) translateY(0px) scale(1)'
             }}
           >
             {/* Warm Interior Golden Light Spill */}
@@ -690,13 +690,15 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
                 stage >= 5 && isCelebrated ? '-translate-x-22 sm:-translate-x-28 scale-90' : ''
               }`}
               style={{
-                top: cardPhase === 'inside' ? '18px' : cardPhase === 'rising' ? '-45px' : '-115px',
+                top: cardPhase === 'inside' ? '22px' : cardPhase === 'rising' ? '-42px' : '-112px',
+                zIndex: cardPhase === 'inside' ? 14 : 29,
+                transformStyle: 'preserve-3d',
                 transform:
                   cardPhase === 'inside'
-                    ? 'scale(0.85)'
+                    ? 'translateZ(8px) rotateX(8deg) scale(0.82)'
                     : cardPhase === 'rising'
-                    ? 'scale(0.95)'
-                    : 'scale(1)',
+                    ? 'translateZ(54px) rotateX(2deg) scale(0.94)'
+                    : 'translateZ(62px) rotateX(0deg) scale(1)',
                 opacity: stage >= 3 || cardPhase !== 'inside' ? 1 : 0
               }}
             >
@@ -764,9 +766,25 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
                 stage >= 5 && isCelebrated ? 'translate-x-22 sm:translate-x-28 scale-95' : ''
               }`}
               style={{
-                top: cakeVisible ? '-125px' : '10px',
-                transform: cakeVisible ? 'translateY(0) scale(1)' : 'translateY(60px) scale(0.6)',
-                opacity: cakeVisible ? 1 : 0
+                top:
+                  cakeStep >= 5 || stage === 6 ? '-124px'
+                  : cakeStep >= 4 ? '-96px'
+                  : cakeStep >= 3 ? '-62px'
+                  : cakeStep >= 2 ? '-24px'
+                  : '18px',
+                zIndex: cakeStep >= 1 ? 30 : 16,
+                transformStyle: 'preserve-3d',
+                transform:
+                  cakeStep >= 5 || stage === 6
+                    ? 'translateZ(64px) translateY(0) scale(1)'
+                    : cakeStep >= 4
+                    ? 'translateZ(58px) translateY(0) scale(0.94)'
+                    : cakeStep >= 3
+                    ? 'translateZ(48px) translateY(8px) scale(0.86)'
+                    : cakeStep >= 2
+                    ? 'translateZ(34px) translateY(18px) scale(0.76)'
+                    : 'translateZ(8px) translateY(38px) scale(0.58)',
+                opacity: cakeStep >= 1 || stage === 6 ? 1 : 0
               }}
             >
               <div className="relative">
