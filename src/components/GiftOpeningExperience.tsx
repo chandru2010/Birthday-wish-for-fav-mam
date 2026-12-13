@@ -644,8 +644,8 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               transformStyle: 'preserve-3d',
               transform:
                 stage >= 5 && isCelebrated
-                  ? 'rotateX(5deg) rotateY(-14deg) translateY(-8px) scale(0.92)'
-                  : 'rotateX(8deg) rotateY(-24deg) translateY(0px) scale(1)'
+                  ? 'perspective(1100px) rotateX(7deg) rotateY(-24deg) translateY(-8px) scale(0.92)'
+                  : 'perspective(1100px) rotateX(8deg) rotateY(-27deg) translateY(0px) scale(1)'
             }}
           >
             {/* Warm Interior Golden Light Spill */}
@@ -829,12 +829,39 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               </div>
             </div>
 
+            {/* Physical right side wall: a separate perpendicular plum panel, joined to the front wall. */}
+            <div
+              aria-hidden="true"
+              className="absolute top-0 left-full h-full w-9 sm:w-11 z-[26] border-y-2 border-r-2 border-[#B98B4B] shadow-[12px_18px_24px_rgba(5,2,10,0.55)]"
+              style={{
+                transformOrigin: 'left center',
+                transform: 'rotateY(90deg)',
+                background: 'linear-gradient(90deg, #32183F 0%, #24102F 58%, #180B22 100%)',
+                backfaceVisibility: 'hidden'
+              }}
+            >
+              <div className="absolute inset-y-2 left-0 w-1 bg-[#E3BD78]/45" />
+              <div className="absolute inset-y-0 right-0 w-1 bg-black/25" />
+            </div>
+
+            {/* Visible top rim and interior lip give the opening real box thickness. */}
+            <div
+              aria-hidden="true"
+              className="absolute -top-[7px] left-0 right-0 h-3 z-[25] border-y border-[#D6AC66]/90"
+              style={{
+                transform: 'translateZ(2px)',
+                background: 'linear-gradient(180deg, #F1D59A 0%, #A87935 55%, #5A3820 100%)',
+                boxShadow: '0 2px 5px rgba(0,0,0,.35)'
+              }}
+            />
+
             {/* Solid Volumetric Box Lid with Rear Hinge (z-[32]) */}
             <div
               aria-hidden="true"
               className="absolute -top-6 -inset-x-3 h-14 sm:h-16"
               style={{
                 zIndex: isLidOpen ? 12 : 32,
+                transformStyle: 'preserve-3d',
                 transformOrigin: 'center top',
                 transform: isLidOpen
                   ? 'translateY(-16px) rotateX(-128deg)'
@@ -876,6 +903,27 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
                   }}
                 />
               </div>
+
+              {/* Thick front fascia and right return make the lid read as a solid object, not a flat plaque. */}
+              <div
+                aria-hidden="true"
+                className="absolute left-1 right-1 top-full h-4 border-x-2 border-b-2 border-[#B98B4B] rounded-b-sm"
+                style={{
+                  transform: 'rotateX(-8deg)',
+                  transformOrigin: 'center top',
+                  background: 'linear-gradient(180deg, #432557 0%, #2A1538 100%)',
+                  boxShadow: '0 8px 12px rgba(0,0,0,.32)'
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="absolute top-1 right-[-16px] w-4 h-[calc(100%-2px)] border-y border-r border-[#C6984B]"
+                style={{
+                  transform: 'rotateY(90deg)',
+                  transformOrigin: 'left center',
+                  background: 'linear-gradient(90deg, #392047, #1D0D28)'
+                }}
+              />
 
               {/* Gold-Lined Underside of Lid */}
               <div
