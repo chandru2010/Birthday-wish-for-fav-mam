@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project from /Birthday-wish-for-fav-mam/.
+    base: '/Birthday-wish-for-fav-mam/',
     plugins: [
       react(),
       tailwindcss(),
