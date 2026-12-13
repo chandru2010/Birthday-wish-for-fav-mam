@@ -641,11 +641,12 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               boxVisible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-6 scale-95'
             } ${boxAnticipation ? 'scale-[1.04] -translate-y-1' : 'scale-100'}`}
             style={{
+              perspective: '1100px',
               transformStyle: 'preserve-3d',
               transform:
                 stage >= 5 && isCelebrated
-                  ? 'perspective(1100px) rotateX(7deg) rotateY(-24deg) translateY(-8px) scale(0.92)'
-                  : 'perspective(1100px) rotateX(8deg) rotateY(-27deg) translateY(0px) scale(1)'
+                  ? 'rotateX(8deg) rotateY(-25deg) translateY(-8px) scale(0.92)'
+                  : 'rotateX(10deg) rotateY(-30deg) translateY(0px) scale(1)'
             }}
           >
             {/* Warm Interior Golden Light Spill */}
@@ -657,6 +658,17 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
                 transform: isLidOpen ? 'scaleY(1) translateY(0)' : 'scaleY(0.4) translateY(24px)',
                 background:
                   'radial-gradient(ellipse at bottom, rgba(247, 227, 181, 0.7) 0%, rgba(223, 184, 115, 0.28) 52%, transparent 82%)'
+              }}
+            />
+
+            {/* Rear wall of the cuboid: the dark plum inner back face remains visible when the lid opens. */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 z-[5] border-2 border-[#8D6639]"
+              style={{
+                transform: 'translateZ(-35px)',
+                background: 'linear-gradient(145deg, #2C173A 0%, #1C1028 100%)',
+                backfaceVisibility: 'hidden'
               }}
             />
 
@@ -782,6 +794,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
             <div
               className="absolute inset-0 rounded-b-2xl rounded-t-md border-2 border-[#C6984B] z-[24] overflow-hidden shadow-[0_26px_55px_-10px_rgba(7,3,13,0.99)]"
               style={{
+                transform: 'translateZ(36px)',
                 backgroundColor: '#3E2052',
                 backgroundImage:
                   'repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 2px, transparent 2px, transparent 8px), linear-gradient(160deg, #4A2860 0%, #381B4B 52%, #261135 100%)'
@@ -829,29 +842,52 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               </div>
             </div>
 
-            {/* Physical right side wall: a separate perpendicular plum panel, joined to the front wall. */}
+            {/* Connected cuboid shell: side, top and bottom faces share the same measured box dimensions. */}
             <div
               aria-hidden="true"
-              className="absolute top-0 left-full h-full w-9 sm:w-11 z-[26] border-y-2 border-r-2 border-[#B98B4B] shadow-[12px_18px_24px_rgba(5,2,10,0.55)]"
+              className="absolute top-0 left-full w-[70px] sm:w-[82px] h-full z-[18] border-y-2 border-r-2 border-[#B98B4B]"
               style={{
                 transformOrigin: 'left center',
                 transform: 'rotateY(90deg)',
-                background: 'linear-gradient(90deg, #32183F 0%, #24102F 58%, #180B22 100%)',
-                backfaceVisibility: 'hidden'
+                background: 'linear-gradient(90deg, #452653 0%, #32183F 55%, #1D0D28 100%)',
+                backfaceVisibility: 'hidden',
+                boxShadow: 'inset 5px 0 10px rgba(255,220,160,.10), 10px 16px 24px rgba(0,0,0,.34)'
               }}
             >
-              <div className="absolute inset-y-2 left-0 w-1 bg-[#E3BD78]/45" />
-              <div className="absolute inset-y-0 right-0 w-1 bg-black/25" />
+              <div className="absolute inset-y-2 left-0 w-[3px] bg-[#E3BD78]/55" />
+              <div className="absolute inset-y-0 right-0 w-1 bg-black/30" />
             </div>
-
-            {/* Visible top rim and interior lip give the opening real box thickness. */}
             <div
               aria-hidden="true"
-              className="absolute -top-[7px] left-0 right-0 h-3 z-[25] border-y border-[#D6AC66]/90"
+              className="absolute top-0 right-full w-[70px] sm:w-[82px] h-full z-[17] border-y-2 border-l-2 border-[#B98B4B]"
               style={{
-                transform: 'translateZ(2px)',
-                background: 'linear-gradient(180deg, #F1D59A 0%, #A87935 55%, #5A3820 100%)',
-                boxShadow: '0 2px 5px rgba(0,0,0,.35)'
+                transformOrigin: 'right center',
+                transform: 'rotateY(-90deg)',
+                background: 'linear-gradient(90deg, #1D0D28 0%, #32183F 65%, #452653 100%)',
+                backfaceVisibility: 'hidden'
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute -top-[35px] left-0 w-full h-[70px] z-[9] border-x-2 border-t-2 border-[#D6AC66]"
+              style={{
+                transformOrigin: 'center bottom',
+                transform: 'rotateX(90deg)',
+                background: 'linear-gradient(180deg, #F0D69F 0%, #B9853D 42%, #5A3820 100%)',
+                backfaceVisibility: 'hidden',
+                boxShadow: 'inset 0 -8px 14px rgba(54,25,24,.32)'
+              }}
+            >
+              <div className="absolute inset-2 border border-[#6F481F]/45" />
+            </div>
+            <div
+              aria-hidden="true"
+              className="absolute top-[111px] left-0 w-full h-[70px] z-[6] border-x-2 border-b-2 border-[#9B713F]"
+              style={{
+                transformOrigin: 'center top',
+                transform: 'rotateX(-90deg)',
+                background: 'linear-gradient(180deg, #32183F 0%, #1D0D28 100%)',
+                backfaceVisibility: 'hidden'
               }}
             />
 
@@ -862,7 +898,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               style={{
                 zIndex: isLidOpen ? 12 : 32,
                 transformStyle: 'preserve-3d',
-                transformOrigin: 'center top',
+                transformOrigin: 'center top -35px',
                 transform: isLidOpen
                   ? 'translateY(-16px) rotateX(-128deg)'
                   : isLidUnseating
@@ -874,6 +910,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               <div
                 className="absolute inset-0 rounded-xl border-2 border-[#DFB873] shadow-[0_14px_30px_rgba(6,2,12,0.8)] overflow-hidden"
                 style={{
+                  transform: 'translateZ(7px)',
                   backgroundColor: '#4A2860',
                   backgroundImage:
                     'repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 2px, transparent 2px, transparent 8px), linear-gradient(180deg, #5D3777 0%, #432557 68%, #2D183C 100%)'
