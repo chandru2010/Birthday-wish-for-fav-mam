@@ -575,7 +575,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
           )}
         </div>
 
-        {/* ================= TRUE THREE-QUARTER CAMERA RIG WITH OPAQUE SOLID ROYAL-PLUM MATERIAL ================= */}
+        {/* ================= V16.4 THREE-QUARTER CAMERA RIG & TRUE OCCLUSION STACKING ================= */}
         <div
           className="relative w-full flex items-center justify-center py-8 sm:py-12 overflow-visible"
           style={{ perspective: '1400px', transformStyle: 'preserve-3d' }}
@@ -660,10 +660,10 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               }}
             />
 
-            {/* Gold-Lined Solid Interior Cavity Back Wall & Floor */}
+            {/* Gold-Lined Solid Interior Cavity Back Wall & Floor (z-[11], behind front wall z-[24]) */}
             <div
               aria-hidden="true"
-              className="absolute -top-6 inset-x-2 h-24 rounded-t-xl border-t-2 border-x-2 border-[#DFB873] z-[8] overflow-hidden shadow-inner"
+              className="absolute -top-6 inset-x-2 h-24 rounded-t-xl border-t-2 border-x-2 border-[#DFB873] z-[11] overflow-hidden shadow-inner"
               style={{
                 background: 'linear-gradient(180deg, #F8E5B8 0%, #D4A657 52%, #8F6422 100%)',
                 opacity: isLidOpen || isLidUnseating ? 1 : 0.25
@@ -672,20 +672,20 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#3B224C]/65 to-transparent" />
             </div>
 
-            {/* Fully Visible Persistent Card */}
+            {/* Fully Visible Persistent Card (z-[14], properly occluded behind box front wall when closed) */}
             <div
-              className={`absolute inset-x-3 z-[26] flex justify-center transition-all duration-700 ${
+              className={`absolute inset-x-3 z-[14] flex justify-center transition-all duration-700 ${
                 stage >= 5 && isCelebrated ? '-translate-x-22 sm:-translate-x-28 scale-90' : ''
               }`}
               style={{
-                top: cardPhase === 'inside' ? '8px' : cardPhase === 'rising' ? '-45px' : '-115px',
+                top: cardPhase === 'inside' ? '18px' : cardPhase === 'rising' ? '-45px' : '-115px',
                 transform:
                   cardPhase === 'inside'
                     ? 'scale(0.85)'
                     : cardPhase === 'rising'
                     ? 'scale(0.95)'
                     : 'scale(1)',
-                opacity: stage >= 3 || cardPhase !== 'inside' ? 1 : 0.35
+                opacity: stage >= 3 || cardPhase !== 'inside' ? 1 : 0
               }}
             >
               <div
@@ -746,9 +746,9 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               </div>
             </div>
 
-            {/* Fully Visible Persistent Cake */}
+            {/* Fully Visible Persistent Cake (z-[16], occluded when closed) */}
             <div
-              className={`absolute inset-x-0 z-[28] flex justify-center transition-all duration-700 pointer-events-none ${
+              className={`absolute inset-x-0 z-[16] flex justify-center transition-all duration-700 pointer-events-none ${
                 stage >= 5 && isCelebrated ? 'translate-x-22 sm:translate-x-28 scale-95' : ''
               }`}
               style={{
@@ -778,7 +778,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               </div>
             </div>
 
-            {/* 100% Opaque Solid Royal-Plum Gift Box Front Wall (z-[24]) */}
+            {/* 100% Opaque Solid Royal-Plum Gift Box Front Wall (z-[24], placed AFTER card and cake in DOM so contents are correctly concealed when box is closed) */}
             <div
               className="absolute inset-0 rounded-b-2xl rounded-t-md border-2 border-[#C6984B] z-[24] overflow-hidden shadow-[0_26px_55px_-10px_rgba(7,3,13,0.99)]"
               style={{
