@@ -1,0 +1,367 @@
+import React, { useEffect, useState, useRef } from 'react';
+import {
+  Sparkles,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  CheckCircle2,
+  Radio,
+  Music
+} from 'lucide-react';
+import { TranslationContent } from '../data/birthdayData';
+import { soundManager } from '../utils/sound';
+import { ConfettiCanvas } from './ConfettiCanvas';
+import { BirthdayCakeSVG } from './BirthdayCakeSVG';
+import { useAnimationSequence } from '../animation';
+
+interface Section7Props {
+  content: TranslationContent['section7'];
+  hasCelebrated: boolean;
+  onCelebrationStarted: () => void;
+  onRestart: () => void;
+}
+
+/**
+ * Deliberate Final Celebration Sequence:
+ * step 0 (entering)  -> background atmosphere & golden spotlight halo
+ * step 1 (revealing) -> graceful ceremonial cake entrance (no continuous float)
+ * step 2 (revealing) -> candle flames ignite organically
+ * step 3 (revealing) -> greeting badge & birthday title reveal
+ * step 4 (revealing) -> message card unfolds
+ * step 5 (revealing) -> confetti celebration & birthday melody trigger
+ * step 6 (revealing) -> final dedication & audio preference controls appear
+ * step 7 (completed) -> celebration complete & restart ready
+ */
+export const Section7Celebration: React.FC<Section7Props> = ({
+  content,
+  hasCelebrated,
+  onCelebrationStarted,
+  onRestart
+}) => {
+  const [isMuted, setIsMuted] = useState(() => soundManager.getMuted());
+  const [isAmbientPlaying, setIsAmbientPlaying] = useState(() => soundManager.isAmbientPlaying());
+  const [confettiActive, setConfettiActive] = useState(false);
+  const [melodyState, setMelodyState] = useState<'idle' | 'playing' | 'blocked'>('idle');
+
+  const celebratedOnMountRef = useRef(hasCelebrated);
+  const onCelebrationStartedRef = useRef(onCelebrationStarted);
+  onCelebrationStartedRef.current = onCelebrationStarted;
+  const { step, prefersReducedMotion, runTimeline } = useAnimationSequence({
+    initialPhase: celebratedOnMountRef.current ? 'completed' : 'entering',
+    initialStep: celebratedOnMountRef.current ? 7 : 0
+  });
+
+  const hasPlayedMelodyRef = useRef(celebratedOnMountRef.current);
+  const statusTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+
+  const clearStatusTimer = () => {
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearStatusTimer();
+      soundManager.stopMelody();
+    };
+  }, []);
+
+  useEffect(() => {
+    const unsubMute = soundManager.subscribe((muted) => {
+      setIsMuted(muted);
+      if (muted) {
+        clearStatusTimer();
+        setMelodyState('idle');
+      }
+    });
+    const unsubAmbient = soundManager.subscribeAmbient((playing) => {
+      setIsAmbientPlaying(playing);
+      if (playing) {
+        clearStatusTimer();
+        setMelodyState('idle');
+      }
+    });
+    return () => {
+      unsubMute();
+      unsubAmbient();
+    };
+  }, []);
+
+  useEffect(() => {
+    // If revisiting Section 7 in the same session, settle cleanly without duplicating confetti or melody
+    if (celebratedOnMountRef.current) {
+      return;
+    }
+
+    const triggerMelodyAndConfetti = async () => {
+      if (!mountedRef.current) return;
+      celebratedOnMountRef.current = true;
+      onCelebrationStartedRef.current();
+      setConfettiActive(true);
+
+      const result = await soundManager.playBirthdayMelody();
+      if (!mountedRef.current) return;
+
+      if (result.started) {
+        hasPlayedMelodyRef.current = true;
+        setMelodyState('playing');
+        clearStatusTimer();
+        statusTimerRef.current = window.setTimeout(() => {
+          if (mountedRef.current) {
+            setMelodyState('idle');
+          }
+        }, result.durationMs);
+      } else if (result.reason === 'blocked') {
+        setMelodyState('blocked');
+      } else {
+        setMelodyState('idle');
+      }
+    };
+
+    runTimeline([
+      { phase: 'entering', step: 0, delayMs: 0 }, // 1. Background atmosphere & spotlight
+      { phase: 'revealing', step: 1, delayMs: 160 }, // 2. Cake entrance
+      { phase: 'revealing', step: 2, delayMs: 380 }, // 3. Candle flames ignite
+      { phase: 'revealing', step: 3, delayMs: 240 }, // 4. Birthday greeting & title
+      { phase: 'revealing', step: 4, delayMs: 260 }, // 5. Message card unfold
+      {
+        phase: 'revealing',
+        step: 5,
+        delayMs: 240,
+        onEnter: () => {
+          void triggerMelodyAndConfetti();
+        }
+      }, // 6. Confetti choreography + birthday melody
+      { phase: 'revealing', step: 6, delayMs: 300 }, // 7. Final dedication & audio controls
+      { phase: 'completed', step: 7, delayMs: 1450 } // 8. Celebration complete & Restart ready
+    ]);
+  }, [runTimeline]);
+
+  const handleToggleSound = async () => {
+    const muted = soundManager.toggleMute();
+    if (muted) {
+      clearStatusTimer();
+      setMelodyState('idle');
+      return;
+    }
+
+    if (!hasPlayedMelodyRef.current && !soundManager.isAmbientPlaying()) {
+      const result = await soundManager.playBirthdayMelody();
+      if (result.started) {
+        hasPlayedMelodyRef.current = true;
+        setMelodyState('playing');
+        clearStatusTimer();
+        statusTimerRef.current = window.setTimeout(() => {
+          if (mountedRef.current) setMelodyState('idle');
+        }, result.durationMs);
+      } else if (result.reason === 'blocked') {
+        setMelodyState('blocked');
+      }
+    } else {
+      await soundManager.playCelebrationChime();
+    }
+  };
+
+  const handleToggleAmbient = async () => {
+    const { playing, failed } = await soundManager.toggleAmbientBirthdayLoop();
+    if (failed) {
+      setMelodyState('blocked');
+    } else if (playing) {
+      hasPlayedMelodyRef.current = true;
+      clearStatusTimer();
+      setMelodyState('idle');
+    }
+  };
+
+  const atmosphereReady = prefersReducedMotion || step >= 0;
+  const spotlightReady = prefersReducedMotion || step >= 0;
+  const cakeReady = prefersReducedMotion || step >= 1;
+  const candlesLit = prefersReducedMotion || step >= 2;
+  const titleReady = prefersReducedMotion || step >= 3;
+  const messageReady = prefersReducedMotion || step >= 4;
+  const dedicationReady = prefersReducedMotion || step >= 6;
+  const celebrationReady = prefersReducedMotion || step >= 7;
+
+  return (
+    <section
+      className={`w-full min-h-screen py-24 px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center text-center relative overflow-hidden bg-gradient-to-b from-[#09101C] via-[#101C30] to-[#172642] transition-opacity duration-500 ${
+        atmosphereReady ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      {/* Step 0: Golden Spotlight Halo Behind Celebration Cake */}
+      <div
+        aria-hidden="true"
+        className={`absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[540px] sm:h-[540px] rounded-full pointer-events-none bg-[radial-gradient(circle,_rgba(214,185,140,0.2)_0%,_rgba(184,169,204,0.07)_50%,_transparent_72%)] transition-all duration-700 ${
+          spotlightReady ? 'opacity-100 scale-100 animate-glowBreathe' : 'opacity-0 scale-90'
+        }`}
+      />
+
+      {/* Step 5: Multi-burst confetti launches after message reveal (non-duplicated on revisits) */}
+      <ConfettiCanvas active={confettiActive} />
+
+      <div className="space-y-7 relative z-30 max-w-2xl w-full mx-auto">
+        {/* Step 1 & 2: Distinct Ceremonial Cake Entrance + Candle Ignition */}
+        <div
+          className={`flex justify-center transition-all duration-500 ${
+            cakeReady
+              ? prefersReducedMotion || celebratedOnMountRef.current
+                ? 'opacity-100'
+                : 'opacity-100 animate-celebrationCakeRise'
+              : 'opacity-0 translate-y-6 scale-95'
+          }`}
+        >
+          <BirthdayCakeSVG
+            flavorIndex={1}
+            toppingIndex={0}
+            candleIndex={2}
+            size="lg"
+            lit={candlesLit}
+            animateEntrance={false}
+          />
+        </div>
+
+        {/* Step 3: Birthday greeting & display title */}
+        <div className="space-y-3">
+          <span
+            className={`text-xs font-mono uppercase tracking-widest text-[#D6B98C] bg-[#1A263D] px-4 py-1.5 rounded-full border border-[#D6B98C]/45 inline-flex items-center gap-2 shadow-sm transition-all duration-400 ${
+              titleReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+            }`}
+          >
+            <span aria-hidden="true">🎂</span>
+            <span>{content.greeting}</span>
+          </span>
+          <h1
+            className={`text-4xl sm:text-6xl font-serif font-bold text-[#F7F1E6] tracking-tight transition-all duration-500 ${
+              titleReady
+                ? prefersReducedMotion || celebratedOnMountRef.current
+                  ? 'opacity-100'
+                  : 'opacity-100 animate-titleGrand'
+                : 'opacity-0 translate-y-3'
+            }`}
+          >
+            {content.title}{' '}
+            <span aria-hidden="true" className="inline-block text-3xl sm:text-4xl align-middle">
+              🎉
+            </span>
+          </h1>
+        </div>
+
+        {/* Step 4 & 6: Message Card Unfolds, then Final Dedication Appears */}
+        <div
+          className={`relative bg-[#152236]/95 border border-[#D6B98C]/40 rounded-3xl p-6 sm:p-9 shadow-[0_24px_60px_-14px_rgba(4,7,15,0.9)] space-y-5 transition-all duration-500 ${
+            messageReady
+              ? prefersReducedMotion || celebratedOnMountRef.current
+                ? 'opacity-100'
+                : 'opacity-100 animate-cardUnfold'
+              : 'opacity-0 translate-y-4'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-2.5 rounded-2xl border border-[#D6B98C]/15 pointer-events-none"
+          />
+          <Sparkles className="relative z-10 w-6 h-6 text-[#D6B98C] mx-auto" />
+          <p className="relative z-10 text-base sm:text-xl font-editorial italic text-[#F7F1E6]/95 leading-[1.8]">
+            "{content.message}"
+          </p>
+          <div
+            className={`relative z-10 pt-4 border-t border-[#D6B98C]/20 flex items-center justify-center gap-2 text-sm font-handwritten text-[#D6B98C] transition-all duration-500 ${
+              dedicationReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
+            }`}
+          >
+            <span aria-hidden="true">💛</span>
+            <span className="text-lg">{content.dedication}</span>
+          </div>
+        </div>
+
+        {/* Step 6: Audio & Ambient Sound Preference Controls Reveal */}
+        <div
+          className={`space-y-3 transition-all duration-500 ${
+            dedicationReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-mono transition-all active:scale-[0.97] ${
+                isMuted
+                  ? 'bg-[#1a263d] border-[#B8A9CC]/30 text-[#F2EDE3]/70 hover:text-[#F2EDE3]'
+                  : 'bg-[#D6B98C]/15 border-[#D6B98C]/60 text-[#D6B98C] font-semibold'
+              }`}
+            >
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              <span>{isMuted ? content.soundMutedLabel : content.soundOnLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleAmbient}
+              aria-pressed={isAmbientPlaying}
+              className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-mono transition-all active:scale-[0.97] ${
+                isAmbientPlaying
+                  ? 'bg-[#D6B98C]/20 border-[#D6B98C] text-[#D6B98C] font-semibold'
+                  : 'bg-[#1a263d] border-[#B8A9CC]/30 text-[#F2EDE3]/80 hover:border-[#D6B98C]/50 hover:text-[#F2EDE3]'
+              }`}
+            >
+              <Radio className="w-4 h-4" />
+              <span>{isAmbientPlaying ? content.ambientOnLabel : content.ambientOffLabel}</span>
+            </button>
+          </div>
+
+          {melodyState === 'playing' && !isMuted && !isAmbientPlaying && (
+            <p
+              role="status"
+              className="inline-flex items-center gap-1.5 text-xs font-mono text-[#D6B98C]/90 animate-fadeIn"
+            >
+              <Music className="w-3.5 h-3.5" />
+              <span>{content.melodyStatusMsg}</span>
+            </p>
+          )}
+
+          {melodyState === 'blocked' && !isMuted && (
+            <p
+              role="status"
+              className="text-xs font-mono text-[#B8A9CC]/90 max-w-md mx-auto animate-fadeIn"
+            >
+              {content.audioBlockedMsg}
+            </p>
+          )}
+        </div>
+
+        {/* Step 7: Reveal Restart Experience after celebration settles */}
+        {!celebrationReady ? (
+          <div className="pt-2 text-xs font-mono text-[#B8A9CC] animate-pulse">
+            {content.celebratingStatus}
+          </div>
+        ) : (
+          <div className="pt-2 space-y-3 animate-fadeIn">
+            <div className="inline-flex items-center gap-2 text-xs font-mono text-emerald-300">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{content.celebrationDoneMsg}</span>
+            </div>
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  soundManager.stopMelody();
+                  soundManager.playTypingClick();
+                  onRestart();
+                }}
+                className="min-h-[48px] inline-flex items-center gap-3 px-8 py-3.5 rounded-2xl bg-[#D6B98C] text-[#0b1320] font-bold text-base shadow-xl hover:bg-[#e2c79c] transition-all active:scale-[0.98]"
+              >
+                <RotateCcw className="w-5 h-5" />
+                <span>{content.restartBtn}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};

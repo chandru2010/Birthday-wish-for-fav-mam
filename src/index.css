@@ -1,0 +1,755 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-navy: #182333;
+    --bg-charcoal: #292D35;
+    --text-ivory: #F2EDE3;
+    --accent-lavender: #B8A9CC;
+    --accent-gold: #D6B98C;
+    --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-paper: cubic-bezier(0.25, 0.85, 0.35, 1);
+    --ease-gentle: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-fast: 240ms;
+    --dur-medium: 480ms;
+    --dur-slow: 720ms;
+  }
+
+  html,
+  body {
+    background-color: var(--bg-navy);
+    color: var(--text-ivory);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-serif {
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  .font-editorial {
+    font-family: 'Lora', Georgia, serif;
+  }
+
+  .font-handwritten {
+    font-family: 'Caveat', 'Playfair Display', cursive;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sceneEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sceneEnterBack {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes staggerReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cakeHeroRise {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes celebrationCakeRise {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.012);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sealRelease {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.08) translateY(-3px) rotate(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.76) translateY(-16px) rotate(8deg);
+  }
+}
+
+@keyframes sealGlint {
+  0% {
+    opacity: 0;
+    transform: translateX(-120%) rotate(24deg);
+  }
+  45% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(135%) rotate(24deg);
+  }
+}
+
+@keyframes letterSlideOut {
+  0% {
+    opacity: 0;
+    transform: translateY(64px) scale(0.95);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-8px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes titleGrand {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+    letter-spacing: 0.03em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    letter-spacing: -0.015em;
+  }
+}
+
+@keyframes glowBreathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes twinkleStar {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes cardBookOpen {
+  0% {
+    opacity: 0;
+    transform: perspective(1100px) rotateY(-10deg) rotateX(6deg) translateY(12px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) rotateY(0deg) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes cardUnfold {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(-8deg) translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes envelopeFlapOpen {
+  0% {
+    transform: perspective(700px) rotateX(0deg);
+  }
+  100% {
+    transform: perspective(700px) rotateX(-165deg);
+  }
+}
+
+@keyframes letterRise {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes chapterTurn {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(-4deg) translateX(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes chapterTurnBack {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(4deg) translateX(-18px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg) translateX(0);
+  }
+}
+
+@keyframes memoryAperture {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(3deg) translateY(16px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes terminalBootFrame {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dividerExpand {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes errorNudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  22% {
+    transform: translateX(-5px);
+  }
+  48% {
+    transform: translateX(4px);
+  }
+  72% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes quizSlide {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes charDecodePop {
+  0% {
+    opacity: 0.25;
+    transform: translateY(-4px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toppingPop {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes candleDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scaleY(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes quoteFixPop {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.75);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes goldDustFloat {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: translateY(0px) translateX(0px) scale(0.9);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translateY(-10px) translateX(3px) scale(1.1);
+  }
+}
+
+@keyframes stageConfettiFall {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) rotate(0deg);
+  }
+  18% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(150px) rotate(210deg);
+  }
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2.5deg);
+  }
+}
+
+@keyframes confettiDrift {
+  0% {
+    transform: translateY(-12px) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(105vh) rotate(260deg);
+    opacity: 0;
+  }
+}
+
+@keyframes candleFlicker {
+  0%,
+  100% {
+    transform: scaleY(1) scaleX(1) skewX(0deg);
+    opacity: 0.94;
+  }
+  30% {
+    transform: scaleY(1.09) scaleX(0.94) skewX(-2.5deg);
+    opacity: 1;
+  }
+  65% {
+    transform: scaleY(0.95) scaleX(1.04) skewX(2deg);
+    opacity: 0.92;
+  }
+}
+
+@keyframes candleFlickerAlt {
+  0%,
+  100% {
+    transform: scaleY(0.96) scaleX(1.03) skewX(1.5deg);
+    opacity: 0.95;
+  }
+  45% {
+    transform: scaleY(1.11) scaleX(0.91) skewX(-2deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scaleY(1.02) scaleX(0.97) skewX(2.5deg);
+    opacity: 0.93;
+  }
+}
+
+@keyframes candleIgnite {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.25) scaleX(0.5);
+  }
+  70% {
+    opacity: 1;
+    transform: scaleY(1.08) scaleX(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1) scaleX(1);
+  }
+}
+
+@keyframes cakeEntrance {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes achievementUnlock {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.96);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.4s var(--ease-cinematic) both;
+}
+
+.animate-sceneEnter {
+  animation: sceneEnter 0.52s var(--ease-cinematic) both;
+}
+
+.animate-sceneEnterBack {
+  animation: sceneEnterBack 0.48s var(--ease-cinematic) both;
+}
+
+.animate-staggerReveal {
+  animation: staggerReveal 0.6s var(--ease-cinematic) both;
+}
+
+.animate-cakeHeroRise {
+  animation: cakeHeroRise 0.72s var(--ease-gentle) both;
+}
+
+.animate-celebrationCakeRise {
+  animation: celebrationCakeRise 0.85s var(--ease-cinematic) both;
+}
+
+.animate-sealRelease {
+  animation: sealRelease 0.34s var(--ease-paper) forwards;
+}
+
+.animate-sealGlint {
+  animation: sealGlint 0.42s var(--ease-paper) forwards;
+}
+
+.animate-letterSlideOut {
+  animation: letterSlideOut 0.62s var(--ease-cinematic) both;
+}
+
+.perspective-card {
+  perspective: 1400px;
+}
+
+.perspective-envelope {
+  perspective: 1100px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.animate-titleGrand {
+  animation: titleGrand 0.75s var(--ease-cinematic) both;
+}
+
+.animate-glowBreathe {
+  animation: glowBreathe 5.5s ease-in-out infinite;
+}
+
+.animate-twinkleStar {
+  animation: twinkleStar 3.8s ease-in-out infinite;
+}
+
+.animate-cardBookOpen {
+  transform-origin: left center;
+  animation: cardBookOpen 0.58s var(--ease-cinematic) both;
+}
+
+.animate-cardUnfold {
+  transform-origin: top center;
+  animation: cardUnfold 0.52s var(--ease-cinematic) both;
+}
+
+.animate-envelopeFlap {
+  transform-origin: top center;
+  animation: envelopeFlapOpen 0.48s var(--ease-cinematic) forwards;
+}
+
+.animate-letterRise {
+  animation: letterRise 0.58s var(--ease-cinematic) both;
+}
+
+.animate-chapterTurn {
+  transform-origin: left center;
+  animation: chapterTurn 0.46s var(--ease-cinematic) both;
+}
+
+.animate-chapterTurnBack {
+  transform-origin: right center;
+  animation: chapterTurnBack 0.46s var(--ease-cinematic) both;
+}
+
+.animate-memoryAperture {
+  transform-origin: center top;
+  animation: memoryAperture 0.52s var(--ease-cinematic) both;
+}
+
+.animate-terminalBootFrame {
+  animation: terminalBootFrame 0.48s var(--ease-cinematic) both;
+}
+
+.animate-dividerExpand {
+  transform-origin: left center;
+  animation: dividerExpand 0.48s var(--ease-cinematic) both;
+}
+
+.animate-errorNudge {
+  animation: errorNudge 0.36s var(--ease-paper) both;
+}
+
+.animate-quizSlide {
+  animation: quizSlide 0.38s var(--ease-cinematic) both;
+}
+
+.animate-charDecodePop {
+  animation: charDecodePop 0.28s var(--ease-cinematic) both;
+}
+
+.animate-toppingPop {
+  animation: toppingPop 0.34s var(--ease-cinematic) both;
+}
+
+.animate-candleDrop {
+  animation: candleDrop 0.36s var(--ease-cinematic) both;
+}
+
+.animate-quoteFixPop {
+  animation: quoteFixPop 0.38s var(--ease-cinematic) both;
+}
+
+.animate-goldDustFloat {
+  animation: goldDustFloat var(--dust-duration, 5.5s) ease-in-out infinite;
+}
+
+.animate-stageConfettiFall {
+  animation: stageConfettiFall var(--sprinkle-duration, 3.2s) var(--ease-cinematic) forwards;
+}
+
+.delay-1 {
+  animation-delay: 80ms;
+}
+
+.delay-2 {
+  animation-delay: 200ms;
+}
+
+.delay-3 {
+  animation-delay: 340ms;
+}
+
+.delay-4 {
+  animation-delay: 480ms;
+}
+
+.animate-floatGentle {
+  animation: floatGentle 5s ease-in-out infinite;
+}
+
+.animate-confettiDrift {
+  animation: confettiDrift var(--fall-duration, 7s) linear infinite;
+}
+
+.animate-candleFlicker {
+  transform-origin: center bottom;
+  animation:
+    candleIgnite 0.55s ease-out backwards,
+    candleFlicker 1.45s ease-in-out infinite;
+}
+
+.animate-candleFlickerAlt {
+  transform-origin: center bottom;
+  animation:
+    candleIgnite 0.55s ease-out backwards,
+    candleFlickerAlt 1.75s ease-in-out infinite;
+}
+
+.animate-cakeEntrance {
+  animation: cakeEntrance 0.6s var(--ease-cinematic) both;
+}
+
+.animate-achievementUnlock {
+  animation: achievementUnlock 0.45s var(--ease-cinematic) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-sceneEnter,
+  .animate-sceneEnterBack,
+  .animate-staggerReveal,
+  .animate-cakeHeroRise,
+  .animate-celebrationCakeRise,
+  .animate-sealRelease,
+  .animate-sealGlint,
+  .animate-letterSlideOut,
+  .animate-titleGrand,
+  .animate-glowBreathe,
+  .animate-twinkleStar,
+  .animate-cardBookOpen,
+  .animate-cardUnfold,
+  .animate-envelopeFlap,
+  .animate-letterRise,
+  .animate-chapterTurn,
+  .animate-chapterTurnBack,
+  .animate-memoryAperture,
+  .animate-terminalBootFrame,
+  .animate-dividerExpand,
+  .animate-errorNudge,
+  .animate-quizSlide,
+  .animate-charDecodePop,
+  .animate-toppingPop,
+  .animate-candleDrop,
+  .animate-quoteFixPop,
+  .animate-goldDustFloat,
+  .animate-stageConfettiFall,
+  .animate-floatGentle,
+  .animate-confettiDrift,
+  .animate-candleFlicker,
+  .animate-candleFlickerAlt,
+  .animate-cakeEntrance,
+  .animate-achievementUnlock,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-spin {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #182333;
+}
+::-webkit-scrollbar-thumb {
+  background: #292D35;
+  border-radius: 4px;
+  border: 1px solid #B8A9CC33;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B8A9CC55;
+}
