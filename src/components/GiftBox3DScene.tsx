@@ -18,16 +18,28 @@ const GOLD = '#DDB66E';
 const PLUM = '#49265D';
 const DARK_PLUM = '#281433';
 const IVORY = '#FFF4E2';
-const PINK = '#F4B8CA';
+
+const envelopeFoldShape = new THREE.Shape();
+envelopeFoldShape.moveTo(-0.82, -0.48);
+envelopeFoldShape.lineTo(0, 0.08);
+envelopeFoldShape.lineTo(0.82, -0.48);
+envelopeFoldShape.close();
+
+const envelopeFlapShape = new THREE.Shape();
+envelopeFlapShape.moveTo(-0.84, 0);
+envelopeFlapShape.lineTo(0.84, 0);
+envelopeFlapShape.lineTo(0, 0.62);
+envelopeFlapShape.close();
 
 function SatinRibbon({ visible, loosened }: { visible: boolean; loosened: boolean }) {
   const group = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     if (!group.current) return;
-    const target = loosened ? 0.02 : 1;
-    group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, target, 5, delta));
-    group.current.position.y = THREE.MathUtils.damp(group.current.position.y, loosened ? -0.72 : 0, 5, delta);
-    group.current.rotation.z = THREE.MathUtils.damp(group.current.rotation.z, loosened ? 0.16 : 0, 4, delta);
+    group.current.scale.setScalar(1);
+    group.current.position.y = THREE.MathUtils.damp(group.current.position.y, loosened ? -0.78 : 0, 4.5, delta);
+    group.current.position.z = THREE.MathUtils.damp(group.current.position.z, loosened ? 2.05 : 0, 4.5, delta);
+    group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, loosened ? 0.28 : 0, 4, delta);
+    group.current.rotation.z = THREE.MathUtils.damp(group.current.rotation.z, loosened ? 0.12 : 0, 4, delta);
   });
   if (!visible) return null;
   return (
@@ -99,12 +111,12 @@ function Envelope({ phase, onClick }: { phase: Props['cardPhase']; onClick: () =
       </mesh>
       {/* Envelope triangular front folds. */}
       <mesh position={[0, 0.079, 0.01]} rotation={[0, 0, Math.PI]} >
-        <shapeGeometry args={[new THREE.Shape().moveTo(-0.82, -0.48).lineTo(0.82, -0.48).lineTo(0, 0.08).close()]} />
+        <shapeGeometry args={[envelopeFoldShape]} />
         <meshStandardMaterial color="#E3CBA6" side={THREE.DoubleSide} roughness={0.8} />
       </mesh>
       <group ref={flap} position={[0, 0.09, -0.53]}>
         <mesh rotation={[0, 0, 0]} position={[0, 0.015, 0.27]}>
-          <shapeGeometry args={[new THREE.Shape().moveTo(-0.84, 0).lineTo(0.84, 0).lineTo(0, 0.62).close()]} />
+          <shapeGeometry args={[envelopeFlapShape]} />
           <meshStandardMaterial color="#FFF5E5" side={THREE.DoubleSide} roughness={0.65} />
         </mesh>
       </group>
@@ -186,7 +198,7 @@ function GiftModel(props: Props) {
     const target = props.lidPhase === 'open' ? -Math.PI * 0.76 : props.lidPhase === 'unseating' ? -0.28 : 0;
     lid.current.rotation.x = THREE.MathUtils.damp(lid.current.rotation.x, target, 3.5, delta);
   });
-  const ribbonVisible = props.stage <= 1 && props.ribbonPhase !== 'settled';
+  const ribbonVisible = props.stage < 3;
   const loosened = props.ribbonPhase === 'sliding' || props.ribbonPhase === 'settled' || props.stage >= 2;
   const cakeVisible = props.stage >= 5 || props.cakeStep > 0;
   return (
