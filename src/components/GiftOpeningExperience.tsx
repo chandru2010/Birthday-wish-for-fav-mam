@@ -79,12 +79,16 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   };
 
   const handleEnvelopeClick = () => {
-    if (stage !== 3 || locked || cardPhase !== 'inside') return;
-    lockFor(820, () => {
-      soundManager.playTypingClick();
-      setCardPhase('rising');
-      later(() => setCardPhase('front'), 620);
-    });
+    if (stage !== 3 || locked) return;
+    if (cardPhase === 'inside') {
+      lockFor(820, () => {
+        soundManager.playTypingClick();
+        setCardPhase('rising');
+        later(() => setCardPhase('front'), 620);
+      });
+    } else if (cardPhase === 'front') {
+      handleOpenLetter();
+    }
   };
 
   const handleOpenLetter = () => {
@@ -193,7 +197,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
         <div className="min-h-[76px] flex flex-col items-center justify-center gap-3 w-full max-w-md text-center">
           {stage === 0 && <p className="text-sm text-[#DFB873]/90 animate-pulse">Tap the gift box to open</p>}
           {stage === 3 && cardPhase === 'inside' && <p className="text-sm text-[#DFB873]">Tap the envelope to lift it out</p>}
-          {stage === 3 && cardPhase === 'front' && <button type="button" onClick={handleOpenLetter} disabled={locked} className="min-h-12 px-7 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg disabled:opacity-60">Open the Letter</button>}
+          {stage === 3 && cardPhase === 'front' && <p className="text-sm text-[#DFB873] animate-pulse">Tap the envelope to open your letter</p>}
           {stage === 5 && !isCelebrated && <button type="button" onClick={handleCelebrate} className="min-h-12 inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg"><Sparkles className="w-5 h-5" /> Celebrate!</button>}
           {stage === 6 && <div className="flex flex-col items-center gap-3 animate-fadeIn"><p className="font-editorial italic text-sm text-[#DFB873]">A little more I’d love to share with you.</p><button type="button" onClick={handleContinue} className="min-h-12 inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg">Continue the Surprise <ChevronRight className="w-5 h-5" /></button></div>}
         </div>
