@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX, RotateCcw, ChevronRight, Sparkles } from 'lucide-react';
-import { ConfettiCanvas } from './ConfettiCanvas';
+import { ConfettiBurstSignal, ConfettiCanvas } from './ConfettiCanvas';
 import { soundManager } from '../utils/sound';
-import { GiftBox3DScene } from './GiftBox3DScene';
+import { GiftBoxScene, RibbonPhase, LidPhase, CardPhase, ShakePhase } from './GiftBoxScene';
 
 export interface GiftOpeningExperienceProps {
   onComplete: () => void;
@@ -10,114 +10,163 @@ export interface GiftOpeningExperienceProps {
   className?: string;
 }
 
-type RibbonPhase = 'wrapped' | 'focused' | 'loosening' | 'sliding' | 'settled';
-type LidPhase = 'closed' | 'unseating' | 'open';
-type CardPhase = 'inside' | 'rising' | 'clearing' | 'front' | 'hingeOpening' | 'opened';
-
 export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   onComplete,
   onReplay,
-  className = ''
+  className = '',
 }) => {
   const [stage, setStage] = useState(0);
   const [ribbonPhase, setRibbonPhase] = useState<RibbonPhase>('wrapped');
   const [lidPhase, setLidPhase] = useState<LidPhase>('closed');
   const [cardPhase, setCardPhase] = useState<CardPhase>('inside');
+  const [shakePhase, setShakePhase] = useState<ShakePhase>('idle');
   const [cakeStep, setCakeStep] = useState(0);
   const [isCelebrated, setIsCelebrated] = useState(false);
   const [isMuted, setIsMuted] = useState(() => soundManager.getMuted());
   const [locked, setLocked] = useState(false);
-  const [confettiKey, setConfettiKey] = useState(0);
+  const [confettiBurst, setConfettiBurst] = useState<ConfettiBurstSignal>({ id: 0, size: 'small' });
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
   const timer = useRef<number[]>([]);
+  const sequenceIdRef = useRef(0);
+  const burstIdRef = useRef(0);
   const completed = useRef(false);
-  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
     const unsubscribe = soundManager.subscribe(setIsMuted);
+    const mq = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const handleMq = (event: MediaQueryListEvent) => setReduced(event.matches);
+    mq?.addEventListener('change', handleMq);
+
     return () => {
       unsubscribe();
+      mq?.removeEventListener('change', handleMq);
       timer.current.forEach(window.clearTimeout);
       soundManager.stopMelody();
     };
   }, []);
 
-  const later = (fn: () => void, delay: number) => {
-    const id = window.setTimeout(fn, reduced ? 0 : delay);
-    timer.current.push(id);
-  };
+  const later = useCallback(
+    (seqId: number, fn: () => void, delay: number) => {
+      const id = window.setTimeout(() => {
+        if (seqId !== sequenceIdRef.current) return;
+        fn();
+      }, reduced ? 0 : delay);
+      timer.current.push(id);
+    },
+    [reduced]
+  );
 
-  const lockFor = (duration: number, fn: () => void) => {
-    if (locked) return;
+  const triggerConfettiBurst = useCallback((size: 'small' | 'large') => {
+    burstIdRef.current += 1;
+    setConfettiBurst({ id: burstIdRef.current, size });
+  }, []);
+
+  // One tap starts the gift-opening sequence: ribbon loosens & slides away,
+  // lid opens, box shakes playfully, and the envelope rises smoothly out of the cavity.
+  const handleGiftClick = useCallback(() => {
+    if (stage !== 0 || locked) return;
+    const seqId = sequenceIdRef.current;
+    soundManager.prepareAudio();
+    soundManager.playTypingClick();
     setLocked(true);
-    fn();
-    later(() => setLocked(false), duration);
-  };
-
-  // One tap starts the complete gift-opening sequence: the bow loosens,
-  // the ribbon slips away, and the rear-hinged lid opens automatically.
-  const handleGiftClick = () => {
-    if (stage > 2 || locked) return;
-    if (stage === 0) {
-      soundManager.prepareAudio();
-      soundManager.playTypingClick();
-      setStage(1);
-      setRibbonPhase('focused');
-      lockFor(100, () => {});
-      later(() => setRibbonPhase('loosening'), 240);
-      later(() => setRibbonPhase('sliding'), 760);
-      later(() => setRibbonPhase('settled'), 1280);
-      later(() => {
+    setStage(1);
+    setRibbonPhase('focused');
+    later(seqId, () => setRibbonPhase('loosening'), 180);
+    later(seqId, () => setRibbonPhase('sliding'), 660);
+    // Fade ribbon away only after its 620ms slide movement finishes
+    later(seqId, () => setRibbonPhase('settled'), 1300);
+    later(
+      seqId,
+      () => {
         setStage(2);
         setLidPhase('unseating');
         soundManager.playCelebrationChime();
-      }, 1460);
-      later(() => {
-        setLidPhase('open');
+      },
+      1460
+    );
+    later(seqId, () => setLidPhase('open'), 1980);
+    // Brief pause after lid finishes opening, then gentle box shake #1
+    later(seqId, () => setShakePhase('letter'), 2780);
+    later(seqId, () => setShakePhase('idle'), 3540);
+    // Box settles, then envelope emerges vertically from the box cavity
+    later(
+      seqId,
+      () => {
         setStage(3);
-      }, 2060);
-    }
-  };
-
-  const handleEnvelopeClick = () => {
-    if (stage !== 3 || locked) return;
-    if (cardPhase === 'inside') {
-      lockFor(820, () => {
-        soundManager.playTypingClick();
         setCardPhase('rising');
-        later(() => setCardPhase('front'), 620);
-      });
-    } else if (cardPhase === 'front') {
-      handleOpenLetter();
-    }
-  };
+      },
+      3620
+    );
+    later(
+      seqId,
+      () => {
+        setCardPhase('front');
+        setLocked(false);
+      },
+      4280
+    );
+  }, [stage, locked, later]);
 
-  const handleOpenLetter = () => {
+  // Clicking the emerged envelope opens the letter, then triggers shake #2 -> cake emergence + confetti.
+  const handleOpenLetter = useCallback(() => {
     if (stage !== 3 || locked || cardPhase !== 'front') return;
-    lockFor(1750, () => {
-      soundManager.playCelebrationChime();
-      setCardPhase('hingeOpening');
-      later(() => {
+    const seqId = sequenceIdRef.current;
+    setLocked(true);
+    soundManager.playCelebrationChime();
+    setCardPhase('hingeOpening');
+    later(
+      seqId,
+      () => {
         setCardPhase('opened');
         setStage(4);
-      }, 520);
-      later(() => setStage(5), 1600);
-      later(() => setCakeStep(1), 1640);
-      later(() => setCakeStep(2), 1980);
-      later(() => setCakeStep(3), 2350);
-      later(() => {
-        setCakeStep(4);
+      },
+      520
+    );
+    // Pause for reading the letter, then gentle box shake #2 before cake emergence
+    later(seqId, () => setShakePhase('cake'), 1550);
+    later(seqId, () => setShakePhase('idle'), 2310);
+    // Brief pause after settling -> cake rises from the same cavity + small confetti burst
+    later(
+      seqId,
+      () => {
+        setStage(5);
+        setCakeStep(1);
+        triggerConfettiBurst('small');
+      },
+      2480
+    );
+    later(seqId, () => setCakeStep((prev) => Math.max(prev, 2)), 3020);
+    later(seqId, () => setCakeStep((prev) => Math.max(prev, 3)), 3320);
+    // Cake fully visible & candles lit -> larger celebration confetti burst
+    later(
+      seqId,
+      () => {
+        setCakeStep((prev) => Math.max(prev, 4));
         soundManager.playCelebrationChime();
-      }, 2760);
-      later(() => setCakeStep(5), 3160);
-    });
-  };
+        triggerConfettiBurst('large');
+        setLocked(false);
+      },
+      3620
+    );
+    later(seqId, () => setCakeStep((prev) => Math.max(prev, 5)), 4000);
+  }, [stage, locked, cardPhase, later, triggerConfettiBurst]);
+
+  const handleEnvelopeClick = useCallback(() => {
+    if (stage !== 3 || locked || cardPhase !== 'front') return;
+    handleOpenLetter();
+  }, [stage, locked, cardPhase, handleOpenLetter]);
 
   const handleCelebrate = () => {
     if (stage !== 5 || isCelebrated || locked) return;
+    const seqId = sequenceIdRef.current;
     setIsCelebrated(true);
-    setConfettiKey((key) => key + 1);
+    setCakeStep((prev) => Math.max(prev, 4));
+    triggerConfettiBurst('large');
     if (!soundManager.getMuted()) void soundManager.playBirthdayMelody(0.06);
-    later(() => setStage(6), 1100);
+    later(seqId, () => setStage(6), 1100);
   };
 
   const handleContinue = () => {
@@ -129,17 +178,20 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   };
 
   const handleReplay = () => {
+    sequenceIdRef.current += 1;
     timer.current.forEach(window.clearTimeout);
     timer.current = [];
+    burstIdRef.current = 0;
     soundManager.stopMelody();
     setStage(0);
     setRibbonPhase('wrapped');
     setLidPhase('closed');
     setCardPhase('inside');
+    setShakePhase('idle');
     setCakeStep(0);
     setIsCelebrated(false);
     setLocked(false);
-    setConfettiKey(0);
+    setConfettiBurst({ id: 0, size: 'small' });
     completed.current = false;
     onReplay?.();
   };
@@ -152,42 +204,71 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
     }
   };
 
-  const headline = stage === 0
-    ? 'A little something has been prepared for you...'
-    : stage <= 2
-      ? 'A little surprise is waiting inside...'
-      : stage === 3
-        ? 'A little message, just for you...'
-        : stage === 4
-          ? 'A greeting from Class 12 Computer Science'
-          : stage === 5 && !isCelebrated
-            ? 'And of course... a birthday isn’t complete without a cake!'
-            : 'The surprise doesn’t end here...';
+  const headline =
+    stage === 0
+      ? 'A little something has been prepared for you...'
+      : stage <= 2
+        ? 'A little surprise is waiting inside...'
+        : stage === 3
+          ? 'A little message, just for you...'
+          : stage === 4
+            ? 'A greeting from Class 12 Computer Science'
+            : stage === 5 && !isCelebrated
+              ? 'And of course... a birthday isn’t complete without a cake!'
+              : 'The surprise doesn’t end here...';
 
   return (
-    <section aria-label="Birthday Gift Opening Experience" className={`relative w-full min-h-screen overflow-hidden flex flex-col bg-gradient-to-b from-[#150D22] via-[#211433] to-[#110A1B] text-[#FAF4E6] ${className}`.trim()}>
-      {isCelebrated && <ConfettiCanvas key={confettiKey} active={isCelebrated} />}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_48%,rgba(223,184,115,0.19),transparent_58%)]" />
+    <section
+      aria-label="Birthday Gift Opening Experience"
+      className={`relative w-full min-h-screen overflow-hidden flex flex-col bg-gradient-to-b from-[#150D22] via-[#211433] to-[#110A1B] text-[#FAF4E6] ${className}`.trim()}
+    >
+      <ConfettiCanvas
+        active={confettiBurst.id > 0}
+        burstSignal={confettiBurst}
+        className="z-[5]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_48%,rgba(223,184,115,0.19),transparent_58%)]"
+      />
       <header className="relative z-20 w-full max-w-5xl mx-auto px-4 pt-4 flex items-center justify-between">
         <span className="text-xs sm:text-sm font-serif tracking-wide text-[#DFB873]/90">Beyond the Syllabus</span>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={toggleSound} aria-label={isMuted ? 'Enable birthday sound' : 'Mute birthday sound'} className="min-h-11 min-w-11 px-3 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 text-[#F4DFAF] flex items-center justify-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={toggleSound}
+            aria-label={isMuted ? 'Enable birthday sound' : 'Mute birthday sound'}
+            className="min-h-11 min-w-11 px-3 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 text-[#F4DFAF] flex items-center justify-center gap-2 text-xs transition-colors"
+          >
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             <span className="hidden sm:inline">{isMuted ? 'Sound Off' : 'Sound On'}</span>
           </button>
-          {stage > 0 && <button type="button" onClick={handleReplay} aria-label="Replay gift opening" className="min-h-11 min-w-11 px-3 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 text-[#F4DFAF] flex items-center justify-center gap-2 text-xs"><RotateCcw className="w-4 h-4" /><span className="hidden sm:inline">Replay</span></button>}
+          {stage > 0 && (
+            <button
+              type="button"
+              onClick={handleReplay}
+              aria-label="Replay gift opening"
+              className="min-h-11 min-w-11 px-3 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 text-[#F4DFAF] flex items-center justify-center gap-2 text-xs transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span className="hidden sm:inline">Replay</span>
+            </button>
+          )}
         </div>
       </header>
 
       <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 py-5 flex flex-col items-center justify-center gap-2 sm:gap-4">
         <div className="min-h-[58px] sm:min-h-[72px] flex items-center justify-center text-center max-w-2xl">
-          <p className="font-serif text-xl sm:text-3xl leading-snug text-balance animate-fadeIn">{headline}</p>
+          <p key={headline} className="font-serif text-xl sm:text-3xl leading-snug text-balance animate-fadeIn">
+            {headline}
+          </p>
         </div>
-        <GiftBox3DScene
+        <GiftBoxScene
           stage={stage}
           ribbonPhase={ribbonPhase}
           lidPhase={lidPhase}
           cardPhase={cardPhase}
+          shakePhase={shakePhase}
           cakeStep={cakeStep}
           isCelebrated={isCelebrated}
           prefersReducedMotion={reduced}
@@ -196,12 +277,33 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
         />
         <div className="min-h-[76px] flex flex-col items-center justify-center gap-3 w-full max-w-md text-center">
           {stage === 0 && <p className="text-sm text-[#DFB873]/90 animate-pulse">Tap the gift box to open</p>}
-          {stage === 3 && cardPhase === 'inside' && <p className="text-sm text-[#DFB873]">Tap the envelope to lift it out</p>}
-          {stage === 3 && cardPhase === 'front' && <p className="text-sm text-[#DFB873] animate-pulse">Tap the envelope to open your letter</p>}
-          {stage === 5 && !isCelebrated && <button type="button" onClick={handleCelebrate} className="min-h-12 inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg"><Sparkles className="w-5 h-5" /> Celebrate!</button>}
-          {stage === 6 && <div className="flex flex-col items-center gap-3 animate-fadeIn"><p className="font-editorial italic text-sm text-[#DFB873]">A little more I’d love to share with you.</p><button type="button" onClick={handleContinue} className="min-h-12 inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg">Continue the Surprise <ChevronRight className="w-5 h-5" /></button></div>}
+          {stage === 3 && cardPhase === 'front' && (
+            <p className="text-sm text-[#DFB873] animate-pulse">Tap the envelope to open your letter</p>
+          )}
+          {stage === 5 && cakeStep >= 4 && !isCelebrated && (
+            <button
+              type="button"
+              onClick={handleCelebrate}
+              className="min-h-12 inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg animate-fadeIn transition-transform active:scale-[0.98]"
+            >
+              <Sparkles className="w-5 h-5" /> Celebrate!
+            </button>
+          )}
+          {stage === 6 && (
+            <div className="flex flex-col items-center gap-3 animate-fadeIn">
+              <p className="font-editorial italic text-sm text-[#DFB873]">A little more I’d love to share with you.</p>
+              <button
+                type="button"
+                onClick={handleContinue}
+                className="min-h-12 inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg transition-transform active:scale-[0.98]"
+              >
+                Continue the Surprise <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
         </div>
       </main>
     </section>
   );
 };
+

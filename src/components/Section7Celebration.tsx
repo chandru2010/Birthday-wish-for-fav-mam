@@ -21,6 +21,27 @@ interface Section7Props {
   onRestart: () => void;
 }
 
+const FINALE_GOLD_DUST = [
+  { left: '6%', top: '14%', size: 4, color: '#FDE68A', dur: '4.6s', delay: '0.1s', kind: 'orb' as const },
+  { left: '12%', top: '34%', size: 12, color: '#FBBF24', dur: '3.8s', delay: '0.6s', kind: 'star4' as const },
+  { left: '18%', top: '68%', size: 5, color: '#D6B98C', dur: '5.4s', delay: '1.1s', kind: 'bokeh' as const },
+  { left: '24%', top: '22%', size: 9, color: '#FFFBEB', dur: '4.1s', delay: '0.3s', kind: 'diamond' as const },
+  { left: '29%', top: '82%', size: 3, color: '#FDE68A', dur: '5.8s', delay: '1.7s', kind: 'orb' as const },
+  { left: '36%', top: '12%', size: 14, color: '#EAD49A', dur: '4.4s', delay: '0.9s', kind: 'star8' as const },
+  { left: '42%', top: '48%', size: 4, color: '#FBBF24', dur: '5.0s', delay: '0.4s', kind: 'orb' as const },
+  { left: '58%', top: '16%', size: 11, color: '#FDE68A', dur: '3.9s', delay: '1.2s', kind: 'star4' as const },
+  { left: '64%', top: '76%', size: 6, color: '#FBBF24', dur: '6.1s', delay: '0.8s', kind: 'bokeh' as const },
+  { left: '71%', top: '28%', size: 15, color: '#FFFBEB', dur: '4.2s', delay: '0.2s', kind: 'star8' as const },
+  { left: '76%', top: '58%', size: 8, color: '#D6B98C', dur: '4.9s', delay: '1.5s', kind: 'diamond' as const },
+  { left: '82%', top: '19%', size: 4, color: '#FFE8A3', dur: '5.3s', delay: '0.7s', kind: 'orb' as const },
+  { left: '88%', top: '42%', size: 13, color: '#FDE68A', dur: '3.6s', delay: '1.0s', kind: 'star4' as const },
+  { left: '92%', top: '72%', size: 5, color: '#F59E0B', dur: '5.7s', delay: '0.5s', kind: 'bokeh' as const },
+  { left: '15%', top: '88%', size: 10, color: '#FFE8A3', dur: '4.5s', delay: '1.9s', kind: 'star4' as const },
+  { left: '85%', top: '86%', size: 10, color: '#FFFBEB', dur: '4.3s', delay: '1.4s', kind: 'diamond' as const },
+  { left: '9%', top: '52%', size: 7, color: '#FDE68A', dur: '5.1s', delay: '2.1s', kind: 'diamond' as const },
+  { left: '94%', top: '29%', size: 3, color: '#FFFBEB', dur: '4.7s', delay: '1.8s', kind: 'orb' as const }
+];
+
 /**
  * Deliberate Final Celebration Sequence:
  * step 0 (entering)  -> background atmosphere & golden spotlight halo
@@ -201,8 +222,69 @@ export const Section7Celebration: React.FC<Section7Props> = ({
         }`}
       />
 
-      {/* Step 5: Multi-burst confetti launches after message reveal (non-duplicated on revisits) */}
-      <ConfettiCanvas active={confettiActive} />
+      {/* Ambient & Celebration Gold Dust and Sparkle Constellation */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-700 ${
+          step >= 5 || celebratedOnMountRef.current ? 'opacity-100' : 'opacity-55'
+        }`}
+      >
+        {FINALE_GOLD_DUST.map((mote, index) => (
+          <span
+            key={index}
+            style={{
+              left: mote.left,
+              top: mote.top,
+              ['--dust-duration' as string]: mote.dur,
+              animationDelay: mote.delay
+            }}
+            className={`absolute ${
+              mote.kind === 'star4' || mote.kind === 'star8' ? 'animate-twinkleStar' : 'animate-goldDustFloat'
+            }`}
+          >
+            {mote.kind === 'orb' && (
+              <span
+                style={{ width: mote.size, height: mote.size, backgroundColor: mote.color }}
+                className="block rounded-full shadow-[0_0_8px_rgba(253,230,138,0.85)]"
+              />
+            )}
+            {mote.kind === 'bokeh' && (
+              <span
+                style={{
+                  width: mote.size * 1.9,
+                  height: mote.size * 1.9,
+                  background: `radial-gradient(circle, ${mote.color}cc 0%, ${mote.color}33 55%, transparent 100%)`
+                }}
+                className="block rounded-full"
+              />
+            )}
+            {mote.kind === 'diamond' && (
+              <span
+                style={{ width: mote.size, height: mote.size, backgroundColor: mote.color }}
+                className="block rotate-45 shadow-[0_0_8px_rgba(251,191,36,0.7)]"
+              />
+            )}
+            {mote.kind === 'star4' && (
+              <svg width={mote.size} height={mote.size} viewBox="0 0 24 24" fill={mote.color}>
+                <path d="M12 0 Q13.8 10.2 24 12 Q13.8 13.8 12 24 Q10.2 13.8 0 12 Q10.2 10.2 12 0 Z" />
+              </svg>
+            )}
+            {mote.kind === 'star8' && (
+              <svg width={mote.size} height={mote.size} viewBox="0 0 24 24" fill={mote.color}>
+                <path d="M12 0 Q13.6 10.4 24 12 Q13.6 13.6 12 24 Q10.4 13.6 0 12 Q10.4 10.4 12 0 Z" />
+                <path
+                  d="M12 3.5 Q13 11 20.5 12 Q13 13 12 20.5 Q11 13 3.5 12 Q11 11 12 3.5 Z"
+                  transform="rotate(45 12 12)"
+                  opacity="0.78"
+                />
+              </svg>
+            )}
+          </span>
+        ))}
+      </div>
+
+      {/* Step 5: Multi-burst confetti, gold dust & sparkles launch after message reveal */}
+      <ConfettiCanvas active={confettiActive} variant="finale" />
 
       <div className="space-y-7 relative z-30 max-w-2xl w-full mx-auto">
         {/* Step 1 & 2: Distinct Ceremonial Cake Entrance + Candle Ignition */}
