@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Volume2, VolumeX, RotateCcw, Gift, Sparkles, ChevronRight, MailOpen } from 'lucide-react';
+import { Volume2, VolumeX, RotateCcw, Sparkles, ChevronRight, MailOpen } from 'lucide-react';
 import { BirthdayCakeSVG } from './BirthdayCakeSVG';
 import { ConfettiCanvas } from './ConfettiCanvas';
 import { soundManager } from '../utils/sound';
@@ -204,6 +204,15 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
         { immediateOnReducedMotion: true }
       );
     });
+  };
+
+  // The box itself is the only control for the first three moments:
+  // tap once to begin, again to release the ribbon, and again to open the lid.
+  const handleGiftBoxInteraction = () => {
+    if (isTransitionLocked) return;
+    if (stage === 0) handleDiscoverSurprise();
+    else if (stage === 1) handleUntieRibbon();
+    else if (stage === 2) handleOpenGift();
   };
 
   const handleRevealCard = () => {
@@ -529,19 +538,19 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
                 arrivalCopyReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
               }`}
             >
-              A little something has been prepared for you...
+              A little something has been prepared for you... Tap the gift to begin.
             </p>
           )}
 
           {stage === 1 && (
             <p className="font-serif text-xl sm:text-3xl text-[#FAF4E6] leading-snug text-balance animate-fadeIn">
-              This one is specially wrapped for you.
+              The ribbon is waiting to be untied. Tap the gift again.
             </p>
           )}
 
           {stage === 2 && (
             <p className="font-serif text-xl sm:text-3xl text-[#FAF4E6] leading-snug text-balance animate-fadeIn">
-              There&apos;s something waiting inside...
+              Something special is waiting inside. Tap the gift to open it.
             </p>
           )}
 
@@ -637,7 +646,17 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
 
           {/* Dedicated Three-Quarter Camera Rig Container (rotateX(8deg) rotateY(-24deg)) */}
           <div
-            className={`relative w-[240px] h-[146px] sm:w-[280px] sm:h-[168px] transition-all duration-700 ${
+            role="button"
+            tabIndex={stage <= 2 ? 0 : -1}
+            aria-label={stage === 0 ? 'Tap the gift box to begin' : stage === 1 ? 'Tap the gift box to untie the ribbon' : stage === 2 ? 'Tap the gift box to open the lid' : 'Gift box'}
+            onClick={handleGiftBoxInteraction}
+            onKeyDown={(event) => {
+              if ((event.key === 'Enter' || event.key === ' ') && stage <= 2) {
+                event.preventDefault();
+                handleGiftBoxInteraction();
+              }
+            }}
+            className={`relative w-[240px] h-[146px] sm:w-[280px] sm:h-[168px] transition-all duration-700 ${stage <= 2 ? 'cursor-pointer' : ''} ${
               boxVisible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-6 scale-95'
             } ${boxAnticipation ? 'scale-[1.04] -translate-y-1' : 'scale-100'}`}
             style={{
@@ -703,10 +722,24 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               }}
             >
               <div
-                className={`relative w-[190px] sm:w-[220px] h-[130px] sm:h-[150px] rounded-2xl bg-gradient-to-b from-[#FAF4E6] to-[#EFE2C6] border-2 border-[#C6984B] shadow-2xl p-4 flex flex-col items-center justify-center text-center ${
-                  cardCoverOpened ? 'bg-gradient-to-b from-[#FAF4E6] to-[#F3E8D2] p-5 sm:p-7' : ''
-                }`}
-                style={{ transformStyle: 'preserve-3d' }}
+                role="button"
+                tabIndex={stage === 3 ? 0 : -1}
+                aria-label={cardPhase === 'inside' ? 'Lift the birthday envelope' : cardPhase === 'front' ? 'Open the birthday envelope' : 'Birthday envelope'}
+                onClick={() => {
+                  if (stage === 3 && cardPhase === 'inside') handleRevealCard();
+                  else if (stage === 3 && cardPhase === 'front') handleOpenCardHinge();
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    if (stage === 3 && (cardPhase === 'inside' || cardPhase === 'front')) {
+                      event.preventDefault();
+                      if (cardPhase === 'inside') handleRevealCard();
+                      else handleOpenCardHinge();
+                    }
+                  }
+                }}
+                className={`relative w-[190px] sm:w-[220px] h-[130px] sm:h-[150px] rounded-xl bg-gradient-to-b from-[#FFF9EF] to-[#EEDFC5] border-2 border-[#C6984B] shadow-2xl p-4 flex flex-col items-center justify-center text-center ${stage === 3 ? 'cursor-pointer' : ''}`}
+                style={{ transformStyle: 'preserve-3d', touchAction: 'manipulation' }}
               >
                 {/* Card Interior Message */}
                 <div
@@ -727,36 +760,55 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
                   </p>
                 </div>
 
-                {/* Physical Hinged Card Front Cover */}
-                {!prefersReducedMotion && (
+                {/* Envelope front folds and a real top-hinged flap. */}
+                <div aria-hidden={cardCoverOpened} className="absolute inset-0 z-30 pointer-events-none overflow-hidden rounded-xl">
                   <div
-                    aria-hidden={cardCoverOpened}
-                    className={`absolute inset-0 rounded-2xl bg-gradient-to-b from-[#FAF4E6] to-[#EFE2C6] border-2 border-[#C6984B] p-4 flex flex-col items-center justify-center text-center shadow-md ${
-                      cardCoverOpened ? 'pointer-events-none' : 'z-30 cursor-pointer group'
-                    }`}
-                    onClick={() => {
-                      if (stage === 3 && cardPhase === 'front') {
-                        handleOpenCardHinge();
-                      }
-                    }}
+                    className="absolute inset-0"
                     style={{
-                      transformOrigin: 'left center',
-                      transform: cardCoverOpened ? 'rotateY(-152deg)' : 'rotateY(0deg)',
-                      transition: 'transform 580ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease'
+                      background: 'linear-gradient(145deg, #F8EBD5 0%, #E9D5B4 100%)',
+                      clipPath: 'polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%)'
                     }}
-                  >
-                    <div className="absolute inset-2.5 rounded-xl border border-[#C6984B]/35 pointer-events-none" />
-                    <div className="w-10 h-10 rounded-xl bg-[#2A1738] border border-[#DFB873]/60 flex items-center justify-center text-[#F4DFAF] mb-2 group-hover:scale-105 transition-transform">
-                      <MailOpen className="w-5 h-5" />
-                    </div>
-                    <span className="font-serif font-bold text-sm sm:text-base text-[#221632]">
-                      For Our CS Ma&apos;am
-                    </span>
-                    <span className="text-[10px] font-sans font-semibold uppercase tracking-widest text-[#8B5F1D] mt-1">
-                      {stage === 3 && cardPhase === 'front' ? 'Tap to Open Card' : 'Birthday Card'}
-                    </span>
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: 'linear-gradient(135deg, #FFF9EE 0%, #EAD8B9 100%)',
+                      clipPath: 'polygon(0 0, 50% 58%, 0 100%)'
+                    }}
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: 'linear-gradient(225deg, #FFF9EE 0%, #EAD8B9 100%)',
+                      clipPath: 'polygon(100% 0, 50% 58%, 100% 100%)'
+                    }}
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background: 'linear-gradient(180deg, #F5E5C9 0%, #E4CDA7 100%)',
+                      clipPath: 'polygon(0 100%, 50% 42%, 100% 100%)'
+                    }}
+                  />
+                  <div
+                    className="absolute inset-x-0 top-0 h-[68%] border-b border-[#C6984B]/55 shadow-md"
+                    style={{
+                      clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+                      transformOrigin: 'center top',
+                      transform: cardCoverOpened ? 'rotateX(-170deg)' : 'rotateX(0deg)',
+                      transformStyle: 'preserve-3d',
+                      backfaceVisibility: 'hidden',
+                      background: 'linear-gradient(180deg, #FFF9ED 0%, #E8D4B2 100%)',
+                      transition: prefersReducedMotion ? 'none' : 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)'
+                    }}
+                  />
+                  <div className="absolute left-1/2 top-[48%] -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full border border-[#B9853D] bg-gradient-to-br from-[#F8E7BE] to-[#C18B3D] shadow-md flex items-center justify-center">
+                    <span className="text-[9px] text-[#71491C]">✦</span>
                   </div>
-                )}
+                  <div className="absolute bottom-3 inset-x-0 text-center font-editorial italic text-[11px] text-[#805B2C]">
+                    A little note for you
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -796,8 +848,8 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
                 )}
                 <BirthdayCakeSVG
                   flavorIndex={2}
-                  frostingIndex={1}
-                  toppingIndex={0}
+                  frostingIndex={2}
+                  toppingIndex={3}
                   candleIndex={1}
                   size={stage >= 5 && isCelebrated ? 'lg' : 'md'}
                   showToppings={true}
@@ -805,6 +857,34 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
                   lit={cakeCandlesLit}
                   animateEntrance={false}
                 />
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 280 240"
+                  className="absolute inset-0 w-full h-full pointer-events-none"
+                >
+                  {[
+                    { x: 76, y: 158, s: 1 },
+                    { x: 204, y: 158, s: 0.9 },
+                    { x: 140, y: 178, s: 0.78 }
+                  ].map((flower, flowerIndex) => (
+                    <g key={flowerIndex} transform={`translate(${flower.x} ${flower.y}) scale(${flower.s})`}>
+                      {Array.from({ length: 5 }, (_, petal) => (
+                        <ellipse
+                          key={petal}
+                          cx="0"
+                          cy="-5.5"
+                          rx="3.3"
+                          ry="5"
+                          fill={petal % 2 === 0 ? '#FFF0F4' : '#F7C9D4'}
+                          stroke="#D98FA5"
+                          strokeWidth="0.7"
+                          transform={`rotate(${petal * 72})`}
+                        />
+                      ))}
+                      <circle r="2.5" fill="#D7A64A" />
+                    </g>
+                  ))}
+                </svg>
               </div>
             </div>
 
@@ -1097,46 +1177,8 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons */}
+        {/* The gift itself is the control for the opening sequence. No open button is shown. */}
         <div className="min-h-[60px] flex flex-col items-center justify-center gap-3 w-full max-w-sm">
-          {stage === 0 && (
-            <button
-              type="button"
-              onClick={handleDiscoverSurprise}
-              disabled={!arrivalCopyReady || isTransitionLocked}
-              className={`min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-sans font-bold text-base shadow-[0_14px_34px_-8px_rgba(223,184,115,0.55)] hover:brightness-105 active:scale-[0.98] transition-all duration-300 disabled:opacity-50 ${
-                arrivalCopyReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
-              }`}
-            >
-              <Gift className="w-5 h-5 shrink-0" />
-              <span>Discover Your Surprise</span>
-            </button>
-          )}
-
-          {stage === 1 && (
-            <button
-              type="button"
-              onClick={handleUntieRibbon}
-              disabled={isTransitionLocked}
-              className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-sans font-bold text-base shadow-[0_14px_34px_-8px_rgba(223,184,115,0.55)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60 animate-fadeIn"
-            >
-              <Sparkles className="w-5 h-5 shrink-0" />
-              <span>Untie the Ribbon</span>
-            </button>
-          )}
-
-          {stage === 2 && (
-            <button
-              type="button"
-              onClick={handleOpenGift}
-              disabled={isTransitionLocked}
-              className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-sans font-bold text-base shadow-[0_14px_34px_-8px_rgba(223,184,115,0.55)] hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60 animate-fadeIn"
-            >
-              <Gift className="w-5 h-5 shrink-0" />
-              <span>Open the Gift</span>
-            </button>
-          )}
-
           {stage === 3 && cardPhase === 'inside' && (
             <button
               type="button"
