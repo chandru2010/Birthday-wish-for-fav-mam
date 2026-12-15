@@ -15,7 +15,9 @@ import {
   AlertTriangle,
   Play,
   Sparkles,
-  Flame
+  Flame,
+  Sliders,
+  Eye
 } from 'lucide-react';
 import { TranslationContent } from '../data/birthdayData';
 import { BirthdayCakeSVG } from './BirthdayCakeSVG';
@@ -47,7 +49,7 @@ interface GameHeaderProps {
   title: string;
   desc: string;
   statusLabel: string;
-  statusTone?: 'default' | 'active' | 'success' | 'error' | 'gold';
+  statusTone?: 'default' | 'active' | 'success' | 'error' | 'violet';
   icon: React.ReactNode;
 }
 
@@ -61,28 +63,31 @@ const GamePanelHeader: React.FC<GameHeaderProps> = ({
 }) => {
   const toneClasses =
     statusTone === 'success'
-      ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300'
+      ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.16)]'
       : statusTone === 'error'
-      ? 'bg-rose-500/15 border-rose-400/45 text-rose-300'
-      : statusTone === 'gold'
-      ? 'bg-[#D6B98C]/15 border-[#D6B98C]/45 text-[#FDE68A]'
+      ? 'bg-rose-500/15 border-rose-400/50 text-rose-300'
+      : statusTone === 'violet'
+      ? 'bg-violet-500/15 border-violet-400/50 text-violet-200 shadow-[0_0_16px_rgba(167,139,250,0.18)]'
       : statusTone === 'active'
-      ? 'bg-[#38bdf8]/15 border-[#38bdf8]/45 text-[#38bdf8]'
-      : 'bg-[#101925] border-[#F2EDE3]/15 text-[#F2EDE3]/70';
+      ? 'bg-cyan-500/15 border-cyan-400/50 text-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.18)]'
+      : 'bg-[#08101c] border-cyan-400/20 text-slate-300';
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-4 border-b border-[#F2EDE3]/10">
+    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-4 border-b border-cyan-400/15">
       <div className="space-y-1.5 min-w-0">
-        <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#38bdf8]">
+        <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-cyan-300">
           {icon}
           <span>{code}</span>
         </div>
-        <h3 className="font-serif font-bold text-2xl text-[#F2EDE3] leading-tight">{title}</h3>
-        <p className="text-sm text-[#F2EDE3]/75 leading-relaxed">{desc}</p>
+        <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#F8FAFC] leading-tight">
+          {title}
+        </h3>
+        <p className="text-xs sm:text-sm text-slate-300/85 leading-relaxed">{desc}</p>
       </div>
       <div
-        className={`self-start shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-mono font-semibold ${toneClasses}`}
+        className={`self-start shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-md border text-[11px] font-mono font-semibold ${toneClasses}`}
       >
+        <span className="w-1.5 h-1.5 rounded-full bg-current" />
         <span>{statusLabel}</span>
       </div>
     </div>
@@ -91,7 +96,6 @@ const GamePanelHeader: React.FC<GameHeaderProps> = ({
 
 const renderToppingMiniIcon = (idx: number) => {
   if (idx === 0) {
-    // Gold Sprinkles
     return (
       <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
         <rect x="2" y="4" width="6" height="2" rx="1" fill="#FBBF24" transform="rotate(-25 5 5)" />
@@ -101,7 +105,6 @@ const renderToppingMiniIcon = (idx: number) => {
     );
   }
   if (idx === 1) {
-    // Choco Chips
     return (
       <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
         <path d="M4 12 Q8 2 12 12 Z" fill="#5A3222" stroke="#D6B98C" strokeWidth="0.7" />
@@ -110,7 +113,6 @@ const renderToppingMiniIcon = (idx: number) => {
     );
   }
   if (idx === 2) {
-    // Sugar Stars
     return (
       <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
         <polygon
@@ -122,7 +124,6 @@ const renderToppingMiniIcon = (idx: number) => {
       </svg>
     );
   }
-  // Berry Glaze
   return (
     <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
       <circle cx="8" cy="9" r="4.2" fill="#E11D48" />
@@ -157,7 +158,6 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     ]);
   }, [isCompleted, runTimeline]);
 
-  // Sequential completion state for each mini-game
   const [doneGames, setDoneGames] = useState({
     binary: isCompleted,
     python: isCompleted,
@@ -210,8 +210,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
   const actionGuardRef = useRef(false);
   const guardTimerRef = useRef<number | null>(null);
 
-  const isBuildingCake =
-    cakeBuildStage !== 'idle' && cakeBuildStage !== 'lit';
+  const isBuildingCake = cakeBuildStage !== 'idle' && cakeBuildStage !== 'lit';
 
   const clearCakeTimers = useCallback(() => {
     cakeTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -293,7 +292,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     return clearQuizScoreTimer;
   }, [quizSubmitted, quizScore, clearQuizScoreTimer]);
 
-  // Game 1: Real Binary-to-ASCII decoding with smooth progressive terminal scan
+  // Game 1: Real Binary-to-ASCII decoding with progressive terminal scan
   const handleDecodeBinary = () => {
     if (isScanningBinary) return;
     runGuarded(() => {
@@ -383,7 +382,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     setPythonAttempted(false);
   };
 
-  // Game 3: Cake Builder validation & real 5-stage physical assembly reveal
+  // Game 3: Cake Builder validation & 4-stage build pipeline
   const handleCreateCake = () => {
     if (isBuildingCake) return;
     runGuarded(() => {
@@ -444,7 +443,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     setCakeCreated(false);
   };
 
-  // Game 4: Quiz validation
+  // Game 4: Quiz validation (preserves existing [1, 2, 0] correctIdx sequence)
   const handleSelectQuizOption = (optionIdx: number) => {
     if (currentAnswerIdx !== null) return;
     runGuarded(() => {
@@ -487,7 +486,6 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     setQuizSubmitted(false);
   };
 
-  // Determine unlocked tabs sequentially: binary -> python -> cake -> quiz
   const tabUnlocked: Record<GameTab, boolean> = {
     binary: true,
     python: doneGames.binary || isCompleted,
@@ -512,27 +510,37 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
 
   const activeQuestion = content.quizTab.questions[currentQuizIdx];
 
-  const tabMeta: { id: GameTab; label: string; icon: React.ReactNode; done: boolean }[] = [
+  const tabMeta: {
+    id: GameTab;
+    code: string;
+    label: string;
+    icon: React.ReactNode;
+    done: boolean;
+  }[] = [
     {
       id: 'binary',
+      code: 'MOD_01',
       label: content.tabs.binary,
       icon: <Terminal className="w-4 h-4 shrink-0" />,
       done: doneGames.binary
     },
     {
       id: 'python',
+      code: 'MOD_02',
       label: content.tabs.python,
       icon: <Code2 className="w-4 h-4 shrink-0" />,
       done: doneGames.python
     },
     {
       id: 'cake',
+      code: 'MOD_03',
       label: content.tabs.cake,
       icon: <Cake className="w-4 h-4 shrink-0" />,
       done: doneGames.cake
     },
     {
       id: 'quiz',
+      code: 'MOD_04',
       label: content.tabs.quiz,
       icon: <HelpCircle className="w-4 h-4 shrink-0" />,
       done: doneGames.quiz
@@ -542,6 +550,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
   const achievementCards = [
     {
       id: 'python',
+      code: 'BADGE_PY',
       title: content.achievements.python,
       desc: content.achievements.pythonDesc,
       unlocked: doneGames.python,
@@ -549,6 +558,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     },
     {
       id: 'cake',
+      code: 'BADGE_UI',
       title: content.achievements.cake,
       desc: content.achievements.cakeDesc,
       unlocked: doneGames.cake,
@@ -556,6 +566,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     },
     {
       id: 'quiz',
+      code: 'BADGE_CS',
       title: content.achievements.quiz,
       desc: content.achievements.quizDesc,
       unlocked: doneGames.quiz,
@@ -575,7 +586,6 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
   const inspectedChar = String.fromCharCode(inspectedDecimal);
   const isInspectedByteDecoded = safeInspectIdx < scannedChars.length;
 
-  // Cake assembly stage indicators (real 4-step mapping)
   const cakeStageIndex =
     cakeBuildStage === 'prep'
       ? 1
@@ -596,73 +606,94 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     cakeBuildStage === 'idle' || cakeBuildStage === 'candles' || cakeBuildStage === 'lit';
   const cakeIsLit = cakeBuildStage === 'idle' || cakeBuildStage === 'lit';
 
+  const pythonPatchedPreview = selectedPythonOption === 'a' || pythonSuccess;
+
   return (
-    <section className="w-full min-h-screen py-24 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#0E1723] via-[#132032] to-[#0E1723]">
-      <div className="max-w-4xl w-full mx-auto">
+    <section className="relative w-full min-h-screen py-20 sm:py-24 px-3 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#060B14] via-[#0B1424] to-[#060B14] overflow-x-hidden">
+      {/* Subtle Futuristic CS Lab Grid & Glow Backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#22d3ee14_1px,transparent_1px)] [background-size:24px_24px] opacity-60"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[280px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12),rgba(139,92,246,0.08),transparent_72%)] blur-2xl"
+      />
+
+      <div className="relative z-10 max-w-4xl w-full mx-auto min-w-0">
         {/* Section Heading */}
-        <div className="text-center space-y-3 mb-8">
+        <div className="text-center space-y-2.5 mb-7">
           <StaggerItem order={1} className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-mono uppercase tracking-widest text-[#38bdf8] bg-[#192638] px-3 py-1 rounded-full border border-[#38bdf8]/30 inline-block">
-              💻 {content.badge}
+            <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-300 bg-[#0c1626] px-3 py-1 rounded-md border border-cyan-400/35 shadow-[0_0_14px_rgba(34,211,238,0.12)] inline-flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5" />
+              <span>{content.badge} // CS LAB</span>
             </span>
             <StepStatusBadge
               status={sectionStatus}
               labels={statusLabels}
-              detail={`${completedCount}/4`}
+              detail={`${completedCount}/4 MODULES`}
             />
           </StaggerItem>
           <StaggerItem order={2}>
-            <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#F7F1E6]">
+            <h2 className="text-2xl sm:text-5xl font-serif font-bold text-[#F8FAFC] tracking-tight">
               {content.title}
             </h2>
           </StaggerItem>
           <StaggerItem order={3}>
-            <p className="text-sm sm:text-base text-[#B8A9CC] font-sans">{content.subtitle}</p>
+            <p className="text-xs sm:text-sm font-mono text-violet-300/85">{content.subtitle}</p>
           </StaggerItem>
         </div>
 
-        {/* Achievement Showcase Cards (Unlock strictly via validation) */}
-        <div className="max-w-3xl mx-auto w-full mb-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {/* Achievement Modules */}
+        <div className="max-w-4xl mx-auto w-full mb-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {achievementCards.map((ach, idx) => (
             <div
               key={ach.id}
-              className={`rounded-2xl p-3.5 border transition-all duration-400 flex items-start gap-3 ${
+              className={`rounded-xl p-3.5 border transition-all duration-300 flex items-start gap-3 ${
                 entranceStep >= 1 || prefersReducedMotion
                   ? 'translate-y-0'
                   : 'opacity-0 translate-y-2.5'
               } ${
                 ach.unlocked
-                  ? 'bg-[#17293B] border-emerald-400/55 shadow-md animate-achievementUnlock opacity-100'
-                  : `bg-[#162130] border-[#F2EDE3]/10 ${
-                      entranceStep >= 1 || prefersReducedMotion ? 'opacity-70' : 'opacity-0'
+                  ? 'bg-[#0e1f2f] border-emerald-400/55 shadow-[0_0_20px_rgba(16,185,129,0.15)] animate-achievementUnlock opacity-100'
+                  : `bg-[#0a1321]/90 border-cyan-400/15 ${
+                      entranceStep >= 1 || prefersReducedMotion ? 'opacity-80' : 'opacity-0'
                     }`
               }`}
               style={
                 !prefersReducedMotion && entranceStep >= 1
-                  ? { transitionDelay: `${idx * 80}ms` }
+                  ? { transitionDelay: `${idx * 70}ms` }
                   : undefined
               }
             >
               <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
                   ach.unlocked
-                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
-                    : 'bg-[#101824] border-[#F2EDE3]/10 text-[#F2EDE3]/40'
+                    ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300'
+                    : 'bg-[#070d17] border-slate-700/70 text-slate-400'
                 }`}
               >
                 {ach.unlocked ? ach.icon : <Lock className="w-4 h-4" />}
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`text-xs font-mono font-bold truncate ${
-                      ach.unlocked ? 'text-emerald-300' : 'text-[#F2EDE3]/75'
-                    }`}
-                  >
-                    {ach.unlocked ? `🎉 ${ach.title}` : ach.title}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300/75">
+                    {ach.code}
                   </span>
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      ach.unlocked ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-600'
+                    }`}
+                  />
                 </div>
-                <p className="text-[11px] font-sans text-[#F2EDE3]/65 leading-snug mt-0.5">
+                <p
+                  className={`text-xs font-mono font-bold truncate mt-0.5 ${
+                    ach.unlocked ? 'text-emerald-300' : 'text-slate-200'
+                  }`}
+                >
+                  {ach.title}
+                </p>
+                <p className="text-[11px] font-sans text-slate-400 leading-snug mt-0.5">
                   {ach.desc}
                 </p>
               </div>
@@ -670,9 +701,9 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
           ))}
         </div>
 
-        {/* Sequential Tabs Header */}
+        {/* Lab Workspace Module Selector */}
         <div
-          className={`grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6 bg-[#172231] p-2 rounded-2xl border border-[#38bdf8]/20 max-w-3xl mx-auto shadow-md transition-all duration-400 ${
+          className={`grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 bg-[#0a1321]/95 p-2 rounded-2xl border border-cyan-400/25 shadow-lg transition-all duration-400 ${
             entranceStep >= 2 || prefersReducedMotion
               ? 'opacity-100 translate-y-0'
               : 'opacity-0 translate-y-2.5'
@@ -691,948 +722,1064 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                   soundManager.playTypingClick();
                   switchTab(tab.id);
                 }}
-                className={`min-h-[44px] px-3 py-2.5 rounded-xl text-xs font-mono transition-all duration-200 flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-mono transition-all duration-200 flex items-center justify-between gap-1.5 border active:scale-[0.98] ${
                   isActive
-                    ? 'bg-[#38bdf8] text-[#0f1926] font-bold shadow-sm'
+                    ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] border-cyan-300 font-bold shadow-[0_0_20px_rgba(34,211,238,0.28)]'
                     : unlocked
-                    ? 'text-[#F2EDE3]/85 hover:bg-[#101925]'
-                    : 'text-[#F2EDE3]/35 cursor-not-allowed'
+                    ? 'bg-[#0e192b] border-cyan-400/15 text-slate-200 hover:border-cyan-400/45 hover:bg-[#122036]'
+                    : 'bg-[#08101c]/70 border-slate-800/80 text-slate-500 cursor-not-allowed'
                 }`}
               >
-                {unlocked ? tab.icon : <Lock className="w-3.5 h-3.5 shrink-0" />}
-                <span className="truncate">{tab.label}</span>
-                {tab.done && !isActive && (
+                <span className="flex items-center gap-1.5 min-w-0">
+                  {unlocked ? tab.icon : <Lock className="w-3.5 h-3.5 shrink-0" />}
+                  <span className="truncate">{tab.label}</span>
+                </span>
+                {tab.done && !isActive ? (
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                ) : (
+                  <span
+                    className={`hidden sm:inline text-[9px] shrink-0 ${
+                      isActive ? 'text-[#06111e]/75' : 'text-cyan-300/60'
+                    }`}
+                  >
+                    {tab.code}
+                  </span>
                 )}
               </button>
             );
           })}
         </div>
 
-        {/* Main Activity Stage */}
+        {/* Main CS Lab Workbench */}
         <div
-          className={`bg-[#172231] border border-[#38bdf8]/25 rounded-3xl p-4 sm:p-8 shadow-2xl max-w-3xl mx-auto w-full min-h-[380px] flex flex-col justify-between transition-all duration-500 ${
+          className={`bg-[#0b1423]/95 border border-cyan-400/25 rounded-2xl shadow-[0_24px_64px_-16px_rgba(6,182,212,0.2)] overflow-hidden transition-all duration-500 ${
             entranceStep >= 3 || prefersReducedMotion
               ? 'opacity-100 translate-y-0 scale-100'
               : 'opacity-0 translate-y-3 scale-[0.99]'
           }`}
         >
-          {/* ================= GAME 1: BINARY TERMINAL DECODER ================= */}
-          {activeTab === 'binary' && (
-            <MotionStage
-              stageKey="binary"
-              variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
-              className="space-y-5"
-            >
-              <GamePanelHeader
-                code="GAME 01 // 8-BIT DECODER"
-                title={content.binaryTab.title}
-                desc={content.binaryTab.desc}
-                icon={<Cpu className="w-3.5 h-3.5" />}
-                statusLabel={
-                  isScanningBinary
-                    ? `${scanIndex}/${binaryGroups.length}`
-                    : decodedText
-                    ? `${binaryGroups.length}/${binaryGroups.length} OK`
-                    : `${binaryGroups.length} BYTES`
-                }
-                statusTone={
-                  decodedText ? 'success' : isScanningBinary ? 'active' : 'default'
-                }
-              />
+          {/* Workbench Top Status Strip */}
+          <div className="bg-[#08101c] px-4 py-2 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+              <span className="text-cyan-300 truncate">WORKBENCH // LAB_SESSION_12CS</span>
+            </div>
+            <span className="text-violet-300/85 shrink-0">
+              {completedCount}/4 VERIFIED
+            </span>
+          </div>
 
-              {/* Miniature Computer Decoder Console */}
-              <div className="bg-[#0e1722] rounded-2xl border border-[#38bdf8]/25 overflow-hidden shadow-inner">
-                <div className="bg-[#14202f] px-3.5 sm:px-4 py-2.5 border-b border-[#38bdf8]/15 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-[11px] font-mono text-[#38bdf8]">
-                    <Terminal className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">BIN-ASCII // BASE-2 STREAM</span>
-                  </div>
-                  <span className="text-[11px] font-mono text-[#F2EDE3]/60 shrink-0">
-                    {isScanningBinary
-                      ? `${Math.round((scanIndex / binaryGroups.length) * 100)}%`
+          <div className="p-4 sm:p-7">
+            {/* ================= GAME 1: BINARY TERMINAL DECODER ================= */}
+            {activeTab === 'binary' && (
+              <MotionStage
+                stageKey="binary"
+                variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
+                className="space-y-5"
+              >
+                <GamePanelHeader
+                  code="MODULE 01 // 8-BIT ASCII DECODER"
+                  title={content.binaryTab.title}
+                  desc={content.binaryTab.desc}
+                  icon={<Cpu className="w-3.5 h-3.5" />}
+                  statusLabel={
+                    isScanningBinary
+                      ? `DECODING ${scanIndex}/${binaryGroups.length}`
                       : decodedText
-                      ? 'ASCII READY'
-                      : 'BASE-2'}
-                  </span>
-                </div>
-
-                <div className="p-3.5 sm:p-4 space-y-4">
-                  {/* Readable Binary Byte Matrix */}
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                    {binaryGroups.map((byte, idx) => {
-                      const isCurrent = isScanningBinary && idx === scanIndex;
-                      const isDecodedByte = idx < scannedChars.length;
-                      const isInspected = safeInspectIdx === idx && (isDecodedByte || isCurrent);
-
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => {
-                            soundManager.playTypingClick();
-                            setInspectedByteIdx(idx);
-                          }}
-                          aria-label={`Byte ${idx + 1}: ${byte}${
-                            isDecodedByte ? `, decoded ${scannedChars[idx]}` : ''
-                          }`}
-                          className={`min-h-[54px] rounded-xl px-1.5 py-2 border text-center font-mono transition-all duration-200 ${
-                            isCurrent
-                              ? 'bg-[#38bdf8]/25 border-[#38bdf8] text-[#F2EDE3] scale-[1.03] ring-1 ring-[#38bdf8]/60 shadow-sm'
-                              : isInspected
-                              ? 'bg-emerald-500/20 border-emerald-300 text-emerald-100 ring-1 ring-emerald-400/50'
-                              : isDecodedByte
-                              ? 'bg-emerald-500/10 border-emerald-400/35 text-emerald-300 hover:border-emerald-300/70'
-                              : 'bg-[#14202f] border-[#38bdf8]/15 text-[#38bdf8]/85 hover:border-[#38bdf8]/45'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between text-[9px] text-[#F2EDE3]/45 px-1 mb-0.5">
-                            <span>#{String(idx + 1).padStart(2, '0')}</span>
-                            <span>{isDecodedByte ? parseInt(byte, 2) : '8b'}</span>
-                          </div>
-                          <div className="text-[10px] sm:text-[11px] tracking-tight leading-none">
-                            {byte}
-                          </div>
-                          <div
-                            className={`text-xs font-bold mt-1 h-4 text-[#F2EDE3] ${
-                              isDecodedByte ? 'animate-charDecodePop' : 'text-[#F2EDE3]/35'
-                            }`}
-                          >
-                            {isDecodedByte
-                              ? scannedChars[idx] === ' '
-                                ? '␣'
-                                : scannedChars[idx]
-                              : '·'}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Live Single-Byte Breakdown Inspector */}
-                  <div className="bg-[#121d2b] rounded-xl px-3.5 py-2.5 border border-[#38bdf8]/20 font-mono text-[11px] sm:text-xs flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="px-2 py-0.5 rounded bg-[#0e1722] border border-[#38bdf8]/25 text-[#38bdf8]">
-                        BYTE #{String(safeInspectIdx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="text-[#F2EDE3]/90">{inspectedByte}</span>
-                      <span className="text-[#F2EDE3]/40">→</span>
-                      <span className="text-[#D6B98C]">
-                        {isInspectedByteDecoded || decodedText || isScanningBinary
-                          ? `DEC ${inspectedDecimal}`
-                          : 'BASE-2'}
-                      </span>
-                      <span className="text-[#F2EDE3]/40">→</span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-bold">
-                        {isInspectedByteDecoded || decodedText
-                          ? inspectedChar === ' '
-                            ? "'SPACE'"
-                            : `'${inspectedChar}'`
-                          : '?'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Live Output Stream Tape */}
-                  {(isScanningBinary || scannedChars.length > 0) && (
-                    <div className="bg-[#0b131d] rounded-xl px-4 py-3 border border-[#38bdf8]/25 font-mono text-xs sm:text-sm flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[#38bdf8] shrink-0 font-bold">&gt;</span>
-                        <span className="text-[#F2EDE3] tracking-wide break-words">
-                          {scannedChars.join('')}
-                        </span>
-                      </div>
-                      {isScanningBinary && (
-                        <span className="text-[11px] text-[#38bdf8] shrink-0">
-                          {content.binaryTab.decodingLabel}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {decodedText ? (
-                <DepthReveal
-                  variant="achievement"
-                  className="bg-[#122638] border border-emerald-400/45 p-5 rounded-2xl text-center space-y-3 shadow-md"
-                >
-                  <CheckCircle2 className="w-6 h-6 mx-auto text-emerald-400" />
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#F2EDE3]/70">
-                    {content.binaryTab.decodedPrefix}
-                  </p>
-                  <p className="font-serif font-bold text-2xl sm:text-3xl text-[#F2EDE3]">
-                    {decodedText}
-                  </p>
-                  <p className="text-[11px] font-mono text-[#38bdf8]/90">
-                    8 bits = 1 ASCII character · {binaryGroups.length} bytes decoded
-                  </p>
-                  <p className="text-xs font-mono text-emerald-300">
-                    {content.binaryTab.completionMsg}
-                  </p>
-
-                  <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={handleResetBinary}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0e1722] border border-[#38bdf8]/30 text-xs font-mono text-[#F2EDE3]/80 hover:text-[#F2EDE3] transition-colors"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>{content.binaryTab.resetBtn}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        switchTab('python');
-                      }}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#38bdf8] text-[#0f1926] font-bold text-xs font-mono hover:bg-[#2fa3db] active:scale-[0.98] transition-all"
-                    >
-                      <span>{content.binaryTab.nextGameBtn}</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </DepthReveal>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isScanningBinary}
-                  onClick={handleDecodeBinary}
-                  className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#38bdf8] text-[#0f1926] font-bold text-sm hover:bg-[#2fa3db] disabled:opacity-60 transition-all shadow-md"
-                >
-                  <Play className="w-4 h-4 fill-[#0f1926]" />
-                  <span>
-                    {isScanningBinary
-                      ? content.binaryTab.decodingLabel
-                      : content.binaryTab.decodeBtn}
-                  </span>
-                </button>
-              )}
-            </MotionStage>
-          )}
-
-          {/* ================= GAME 2: PYTHON INTERACTIVE CODE EDITOR ================= */}
-          {activeTab === 'python' && (
-            <MotionStage
-              stageKey="python"
-              variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
-              className="space-y-5"
-            >
-              <GamePanelHeader
-                code="GAME 02 // CODE EDITOR"
-                title={content.pythonTab.title}
-                desc={content.pythonTab.desc}
-                icon={<Code2 className="w-3.5 h-3.5" />}
-                statusLabel={pythonSuccess ? 'Syntax OK' : 'SyntaxError'}
-                statusTone={pythonSuccess ? 'success' : 'error'}
-              />
-
-              {/* Clean Code Editor Panel */}
-              <div
-                className={`bg-[#0e1722] rounded-2xl border overflow-hidden shadow-inner transition-colors ${
-                  pythonSuccess ? 'border-emerald-400/50' : 'border-rose-400/35'
-                }`}
-              >
-                {/* Editor Top Bar */}
-                <div className="bg-[#14202f] px-4 py-2.5 border-b border-[#F2EDE3]/10 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-400/75" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-300/75" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/75" />
-                    </div>
-                    <span className="text-xs font-mono text-[#F2EDE3]/85 truncate">
-                      birthday_wish.py
-                    </span>
-                  </div>
-                  <span
-                    className={`text-[11px] font-mono inline-flex items-center gap-1 shrink-0 ${
-                      pythonSuccess ? 'text-emerald-300' : 'text-rose-300'
-                    }`}
-                  >
-                    {pythonSuccess ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Line 1 Fixed</span>
-                      </>
-                    ) : (
-                      <>
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>Line 1</span>
-                      </>
-                    )}
-                  </span>
-                </div>
-
-                {/* Syntax Highlighted Lines with Gutter */}
-                <div className="p-3.5 sm:p-4 font-mono text-xs sm:text-sm overflow-x-auto space-y-1.5">
-                  {/* Line 1 */}
-                  <div
-                    className={`flex items-center gap-3 px-2 py-1.5 rounded ${
-                      pythonSuccess ? 'bg-emerald-500/10' : 'bg-rose-500/10'
-                    }`}
-                  >
-                    <span className="text-[#F2EDE3]/35 select-none w-4 text-right shrink-0">
-                      1
-                    </span>
-                    <div className="whitespace-nowrap">
-                      <span className="text-[#93C5FD]">message</span>{' '}
-                      <span className="text-[#CBD5E1]">=</span>{' '}
-                      {pythonSuccess ? (
-                        <span className="text-[#86EFAC]">
-                          &quot;Happy Birthday, Mam!
-                          <span className="inline-block text-[#FDE68A] font-bold animate-quoteFixPop">
-                            &quot;
-                          </span>
-                        </span>
-                      ) : (
-                        <>
-                          <span className="text-[#FDA4AF] underline decoration-wavy decoration-rose-400">
-                            &quot;Happy Birthday, Mam!
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className="inline-block w-1.5 h-3.5 ml-0.5 align-middle bg-rose-400 animate-pulse"
-                          />
-                          <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 text-[10px] border border-rose-400/50">
-                            missing &quot;
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Line 2 */}
-                  <div className="flex items-center gap-3 px-2 py-1.5 rounded">
-                    <span className="text-[#F2EDE3]/35 select-none w-4 text-right shrink-0">
-                      2
-                    </span>
-                    <div className="whitespace-nowrap">
-                      <span className="text-[#38BDF8]">print</span>
-                      <span className="text-[#CBD5E1]">(</span>
-                      <span className="text-[#93C5FD]">message</span>
-                      <span className="text-[#CBD5E1]">)</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Integrated Execution Output Bar */}
-                {pythonSuccess && (
-                  <div className="bg-[#091019] px-4 py-3 border-t border-emerald-400/25 font-mono text-xs space-y-1 animate-fadeIn">
-                    <div className="text-[#38bdf8]/80">&gt;&gt;&gt; python birthday_wish.py</div>
-                    <div className="text-emerald-300 font-semibold">Happy Birthday, Mam!</div>
-                  </div>
-                )}
-              </div>
-
-              <p className="font-sans text-sm text-[#F2EDE3] font-medium">
-                {content.pythonTab.question}
-              </p>
-
-              {/* Selectable Code-Fix Suggestion Cards */}
-              <div className="space-y-2.5">
-                {content.pythonTab.options.map((opt) => {
-                  const isSelected = selectedPythonOption === opt.id;
-                  const showErrorState = pythonAttempted && !pythonSuccess && isSelected;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={pythonSuccess}
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        setSelectedPythonOption(opt.id);
-                      }}
-                      className={`min-h-[48px] w-full text-left p-3.5 rounded-xl text-xs sm:text-sm font-mono border transition-all flex items-center justify-between gap-2.5 active:scale-[0.99] ${
-                        pythonSuccess && opt.correct
-                          ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400 font-bold'
-                          : showErrorState
-                          ? 'bg-rose-500/15 text-rose-200 border-rose-400 animate-errorNudge'
-                          : isSelected
-                          ? 'bg-[#38bdf8] text-[#0f1926] border-[#38bdf8] font-bold shadow-sm'
-                          : 'bg-[#101925] text-[#F2EDE3]/90 border-[#38bdf8]/25 hover:border-[#38bdf8]'
-                      } disabled:opacity-85`}
-                    >
-                      <span className="break-words">{opt.label}</span>
-                      {pythonSuccess && opt.correct && (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      )}
-                      {showErrorState && <XCircle className="w-4 h-4 text-rose-400 shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {pythonAttempted && !pythonSuccess && (
-                <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-400/40 text-xs sm:text-sm font-mono text-rose-200 animate-errorNudge">
-                  {content.pythonTab.hint}
-                </div>
-              )}
-
-              {pythonSuccess ? (
-                <DepthReveal
-                  variant="achievement"
-                  className="bg-[#122638] border border-emerald-400/50 p-5 rounded-2xl text-center font-mono text-xs sm:text-sm space-y-3"
-                >
-                  <CheckCircle2 className="w-6 h-6 mx-auto text-emerald-400" />
-                  <p className="whitespace-pre-line text-emerald-200">
-                    {content.pythonTab.successMsg}
-                  </p>
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-xs text-amber-200 font-bold">
-                    <Trophy className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{content.pythonTab.achievementLabel}</span>
-                  </div>
-                  <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={handleResetPython}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0e1722] border border-[#38bdf8]/30 text-xs text-[#F2EDE3]/80 hover:text-[#F2EDE3]"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>{content.pythonTab.retryBtn}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        switchTab('cake');
-                      }}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#38bdf8] text-[#0f1926] font-bold text-xs hover:bg-[#2fa3db] active:scale-[0.98] transition-all"
-                    >
-                      <span>{content.pythonTab.nextGameBtn}</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </DepthReveal>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleRunPythonFix}
-                  disabled={!selectedPythonOption}
-                  className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#38bdf8] text-[#0f1926] font-bold text-sm hover:bg-[#2fa3db] disabled:opacity-50 transition-all shadow-md"
-                >
-                  <Play className="w-4 h-4 fill-[#0f1926]" />
-                  <span>{content.pythonTab.runBtn}</span>
-                </button>
-              )}
-            </MotionStage>
-          )}
-
-          {/* ================= GAME 3: LIVE CUSTOMIZABLE CAKE BUILDER ================= */}
-          {activeTab === 'cake' && (
-            <MotionStage
-              stageKey="cake"
-              variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
-              className="space-y-5"
-            >
-              <GamePanelHeader
-                code="GAME 03 // CAKE STUDIO"
-                title={content.cakeTab.title}
-                desc={content.cakeTab.desc}
-                icon={<Cake className="w-3.5 h-3.5" />}
-                statusLabel={
-                  isBuildingCake
-                    ? `STAGE ${cakeStageIndex}/4`
-                    : cakeCreated
-                    ? 'CAKE READY'
-                    : 'LIVE PREVIEW'
-                }
-                statusTone={
-                  cakeCreated ? 'gold' : isBuildingCake ? 'active' : 'default'
-                }
-              />
-
-              {/* Large Live Cake Preview Stage with Warm Spotlight */}
-              <div
-                className={`rounded-2xl p-4 sm:p-6 border transition-all duration-500 text-center relative overflow-hidden ${
-                  cakeCreated
-                    ? 'bg-gradient-to-b from-[#17273A] to-[#0F1926] border-[#D6B98C]/65 shadow-xl'
-                    : isBuildingCake
-                    ? 'bg-[#132032] border-[#D6B98C]/45'
-                    : 'bg-[#101925] border-[#38bdf8]/20'
-                }`}
-              >
-                <div
-                  aria-hidden="true"
-                  className={`absolute inset-0 pointer-events-none transition-opacity duration-500 bg-[radial-gradient(circle_at_center,_rgba(214,185,140,0.18)_0%,_transparent_68%)] ${
-                    cakeCreated ? 'opacity-100' : 'opacity-45'
-                  }`}
+                      ? `${binaryGroups.length}/${binaryGroups.length} VERIFIED`
+                      : `${binaryGroups.length} BYTES QUEUED`
+                  }
+                  statusTone={
+                    decodedText ? 'success' : isScanningBinary ? 'active' : 'default'
+                  }
                 />
 
-                <div
-                  className={`relative z-10 transition-transform duration-500 ${
-                    cakeBuildStage === 'prep'
-                      ? 'scale-[0.94] opacity-90'
-                      : cakeBuildStage === 'cake' || cakeBuildStage === 'decor' || cakeBuildStage === 'candles'
-                      ? 'scale-[0.98]'
-                      : cakeCreated
-                      ? 'scale-[1.03]'
-                      : 'scale-100'
-                  }`}
-                >
-                  <BirthdayCakeSVG
-                    flavorIndex={selectedFlavor}
-                    frostingIndex={selectedFrosting}
-                    toppingIndex={selectedTopping}
-                    candleIndex={selectedCandle}
-                    size="lg"
-                    lit={cakeIsLit}
-                    showToppings={cakeShowToppings}
-                    showCandles={cakeShowCandles}
-                    animateEntrance={false}
-                  />
-                </div>
-
-                {/* Real Stage-by-Stage Assembly Progress (tied directly to cakeBuildStage) */}
-                {isBuildingCake && (
-                  <div className="relative z-10 max-w-sm mx-auto mt-3 space-y-2 animate-fadeIn">
-                    <div className="w-full h-1.5 rounded-full bg-[#0e1722] overflow-hidden">
-                      <div
-                        className="h-full bg-[#D6B98C] transition-all duration-200"
-                        style={{ width: `${(cakeStageIndex / 4) * 100}%` }}
-                      />
+                {/* Structured Binary Decoder Terminal Panel */}
+                <div className="bg-[#070d16] rounded-xl border border-cyan-400/25 overflow-hidden shadow-inner">
+                  <div className="bg-[#0e192a] px-3.5 sm:px-4 py-2.5 border-b border-cyan-400/15 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[11px] font-mono text-cyan-300 min-w-0">
+                      <Terminal className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">STDIN // 8-BIT REGISTER MATRIX</span>
                     </div>
-                    <div className="grid grid-cols-4 gap-1 text-[10px] font-mono">
-                      {[
-                        { step: 1, label: content.cakeTab.flavorLabel },
-                        { step: 2, label: content.cakeTab.frostingLabel },
-                        { step: 3, label: content.cakeTab.toppingLabel },
-                        { step: 4, label: content.cakeTab.candleLabel }
-                      ].map((item) => (
-                        <span
-                          key={item.step}
-                          className={`py-0.5 rounded px-1 truncate ${
-                            cakeStageIndex >= item.step
-                              ? 'text-[#FDE68A] font-semibold'
-                              : 'text-[#F2EDE3]/40'
-                          }`}
-                        >
-                          {cakeStageIndex >= item.step ? '✓ ' : ''}
-                          {item.label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <p className="relative z-10 text-[11px] font-mono text-[#D6B98C]/90 mt-3 leading-relaxed">
-                  🕯️ {content.cakeTab.flavors[selectedFlavor]} ·{' '}
-                  {content.cakeTab.frostings[selectedFrosting]} ·{' '}
-                  {content.cakeTab.toppings[selectedTopping]} ·{' '}
-                  {content.cakeTab.candles[selectedCandle]}
-                </p>
-              </div>
-
-              {/* 4 Customization Controls with Tactile Swatches & Visual Icons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-sans text-xs">
-                {/* Flavour */}
-                <div className="space-y-2">
-                  <span className="text-[#38bdf8] font-mono block font-bold">
-                    {content.cakeTab.flavorLabel}:
-                  </span>
-                  {content.cakeTab.flavors.map((fl, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={isBuildingCake}
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        setSelectedFlavor(i);
-                        resetCakeSelectionState();
-                      }}
-                      className={`min-h-[44px] w-full text-left p-2.5 rounded-xl border transition-all active:scale-[0.98] flex items-center gap-2 ${
-                        selectedFlavor === i
-                          ? 'bg-[#38bdf8] text-[#0f1926] border-[#38bdf8] font-bold shadow-sm'
-                          : 'bg-[#101925] text-[#F2EDE3]/85 border-[#38bdf8]/20 hover:border-[#38bdf8]/50'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 transition-transform duration-200 ${
-                          selectedFlavor === i ? 'scale-115 ring-2 ring-[#0f1926]/35' : ''
-                        }`}
-                        style={{ backgroundColor: flavorSwatches[i % flavorSwatches.length] }}
-                      />
-                      <span className="truncate">{fl}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Frosting */}
-                <div className="space-y-2">
-                  <span className="text-[#38bdf8] font-mono block font-bold">
-                    {content.cakeTab.frostingLabel}:
-                  </span>
-                  {content.cakeTab.frostings.map((fr, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={isBuildingCake}
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        setSelectedFrosting(i);
-                        resetCakeSelectionState();
-                      }}
-                      className={`min-h-[44px] w-full text-left p-2.5 rounded-xl border transition-all active:scale-[0.98] flex items-center gap-2 ${
-                        selectedFrosting === i
-                          ? 'bg-[#38bdf8] text-[#0f1926] border-[#38bdf8] font-bold shadow-sm'
-                          : 'bg-[#101925] text-[#F2EDE3]/85 border-[#38bdf8]/20 hover:border-[#38bdf8]/50'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`w-3.5 h-3.5 rounded-full border border-white/30 shrink-0 transition-transform duration-200 ${
-                          selectedFrosting === i ? 'scale-115 ring-2 ring-[#0f1926]/35' : ''
-                        }`}
-                        style={{ backgroundColor: frostingSwatches[i % frostingSwatches.length] }}
-                      />
-                      <span className="truncate">{fr}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Topping */}
-                <div className="space-y-2">
-                  <span className="text-[#38bdf8] font-mono block font-bold">
-                    {content.cakeTab.toppingLabel}:
-                  </span>
-                  {content.cakeTab.toppings.map((top, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={isBuildingCake}
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        setSelectedTopping(i);
-                        resetCakeSelectionState();
-                      }}
-                      className={`min-h-[44px] w-full text-left p-2.5 rounded-xl border transition-all active:scale-[0.98] flex items-center gap-2 ${
-                        selectedTopping === i
-                          ? 'bg-[#38bdf8] text-[#0f1926] border-[#38bdf8] font-bold shadow-sm'
-                          : 'bg-[#101925] text-[#F2EDE3]/85 border-[#38bdf8]/20 hover:border-[#38bdf8]/50'
-                      }`}
-                    >
-                      <span
-                        className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
-                          selectedTopping === i ? 'bg-[#0f1926]/15' : 'bg-[#172231]'
-                        }`}
-                      >
-                        {renderToppingMiniIcon(i)}
-                      </span>
-                      <span className="truncate">{top}</span>
-                    </button>
-                  ))}
-                </div>
-
-                {/* Candles */}
-                <div className="space-y-2">
-                  <span className="text-[#38bdf8] font-mono block font-bold">
-                    {content.cakeTab.candleLabel}:
-                  </span>
-                  {content.cakeTab.candles.map((cand, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      disabled={isBuildingCake}
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        setSelectedCandle(i);
-                        resetCakeSelectionState();
-                      }}
-                      className={`min-h-[44px] w-full text-left p-2.5 rounded-xl border transition-all active:scale-[0.98] flex items-center gap-2 ${
-                        selectedCandle === i
-                          ? 'bg-[#38bdf8] text-[#0f1926] border-[#38bdf8] font-bold shadow-sm'
-                          : 'bg-[#101925] text-[#F2EDE3]/85 border-[#38bdf8]/20 hover:border-[#38bdf8]/50'
-                      }`}
-                    >
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 flex items-center gap-0.5 ${
-                          selectedCandle === i
-                            ? 'bg-[#0f1926]/15 text-[#0f1926]'
-                            : 'bg-[#172231] text-[#FDE68A]'
-                        }`}
-                      >
-                        <Flame className="w-2.5 h-2.5" />
-                        <span>{candleCounts[i % candleCounts.length]}</span>
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
-                        style={{ backgroundColor: candleSwatches[i % candleSwatches.length] }}
-                      />
-                      <span className="truncate">{cand}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {cakeCreated ? (
-                <DepthReveal
-                  variant="achievement"
-                  className="bg-[#122638] border border-[#D6B98C]/50 p-5 rounded-2xl text-center space-y-3"
-                >
-                  <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[#FDE68A]">
-                    <Sparkles className="w-4 h-4" />
-                    <span>
-                      {content.cakeTab.flavors[selectedFlavor]} ·{' '}
-                      {content.cakeTab.candles[selectedCandle]}
+                    <span className="text-[11px] font-mono text-violet-300 shrink-0">
+                      {isScanningBinary
+                        ? `${Math.round((scanIndex / binaryGroups.length) * 100)}%`
+                        : decodedText
+                        ? 'ASCII READY'
+                        : 'BASE-2'}
                     </span>
                   </div>
-                  <p className="text-[#D6B98C] font-serif font-bold text-xl">
-                    {content.cakeTab.resultTitle}
-                  </p>
-                  <p className="text-sm sm:text-base font-serif italic text-[#F2EDE3]">
-                    {content.cakeTab.resultWish}
-                  </p>
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-xs font-mono text-amber-200 font-bold">
-                    <Trophy className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{content.cakeTab.achievementLabel}</span>
-                  </div>
-                  <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        resetCakeSelectionState();
-                      }}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0e1722] border border-[#38bdf8]/30 text-xs font-mono text-[#F2EDE3]/80 hover:text-[#F2EDE3]"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>{content.cakeTab.rebuildBtn}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        soundManager.playTypingClick();
-                        switchTab('quiz');
-                      }}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#38bdf8] text-[#0f1926] font-bold text-xs font-mono hover:bg-[#2fa3db] active:scale-[0.98] transition-all"
-                    >
-                      <span>{content.cakeTab.nextGameBtn}</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </DepthReveal>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isBuildingCake}
-                  onClick={handleCreateCake}
-                  className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#D6B98C] text-[#0f1926] font-bold text-sm hover:bg-[#e3caa0] disabled:opacity-70 transition-all shadow-md"
-                >
-                  <Cake className="w-4 h-4" />
-                  <span>
-                    {isBuildingCake ? content.cakeTab.buildingLabel : content.cakeTab.buildBtn}
-                  </span>
-                </button>
-              )}
-            </MotionStage>
-          )}
 
-          {/* ================= GAME 4: CS BIRTHDAY QUIZ ================= */}
-          {activeTab === 'quiz' && (
-            <MotionStage
-              stageKey="quiz"
-              variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
-              className="space-y-5"
-            >
-              <GamePanelHeader
-                code="GAME 04 // CS QUIZ"
-                title={content.quizTab.title}
-                desc={content.quizTab.desc}
-                icon={<HelpCircle className="w-3.5 h-3.5" />}
-                statusLabel={
-                  quizSubmitted
-                    ? `${quizScore}/${content.quizTab.questions.length} SCORE`
-                    : `Q${currentQuizIdx + 1}/${content.quizTab.questions.length}`
-                }
-                statusTone={quizSubmitted ? 'success' : 'active'}
-              />
-
-              {!quizSubmitted ? (
-                <div className="space-y-4">
-                  {/* Segmented Question Pill Tracker & Progress Bar */}
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                      <div className="flex items-center gap-1.5">
-                        {content.quizTab.questions.map((_, qIdx) => {
-                          const answered = qIdx < quizResults.length;
-                          const wasCorrect = quizResults[qIdx];
-                          const isCurrent = qIdx === currentQuizIdx;
-                          return (
-                            <span
-                              key={qIdx}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] border transition-colors ${
-                                answered
-                                  ? wasCorrect
-                                    ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300'
-                                    : 'bg-rose-500/15 border-rose-400/45 text-rose-300'
-                                  : isCurrent
-                                  ? 'bg-[#38bdf8]/20 border-[#38bdf8] text-[#38bdf8] font-bold'
-                                  : 'bg-[#101925] border-[#F2EDE3]/10 text-[#F2EDE3]/45'
-                              }`}
-                            >
-                              <span>Q{qIdx + 1}</span>
-                              {answered && <span>{wasCorrect ? '✓' : '×'}</span>}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      <span className="text-[#F2EDE3]/70">
-                        {quizScore} / {content.quizTab.questions.length}
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 bg-[#101925] rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#38bdf8] transition-all duration-300"
-                        style={{
-                          width: `${Math.round(
-                            ((currentQuizIdx + (currentAnswerIdx !== null ? 1 : 0)) /
-                              content.quizTab.questions.length) *
-                              100
-                          )}%`
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Animated Question Card */}
-                  <div
-                    key={currentQuizIdx}
-                    className="bg-[#101925] p-4 sm:p-6 rounded-2xl border border-[#38bdf8]/20 space-y-4 animate-quizSlide"
-                  >
-                    <p className="font-serif font-bold text-base sm:text-lg text-[#F2EDE3] leading-snug">
-                      {activeQuestion.q}
-                    </p>
-
-                    <div className="space-y-2.5">
-                      {activeQuestion.options.map((opt, oIdx) => {
-                        const hasAnswered = currentAnswerIdx !== null;
-                        const isSelected = currentAnswerIdx === oIdx;
-                        const isCorrect = oIdx === activeQuestion.correctIdx;
-                        const letters = ['A', 'B', 'C', 'D'];
-
-                        let btnClasses =
-                          'bg-[#172231] text-[#F2EDE3] border-[#38bdf8]/25 hover:border-[#38bdf8]';
-                        if (hasAnswered) {
-                          if (isCorrect) {
-                            btnClasses =
-                              'bg-emerald-500/18 text-emerald-200 border-emerald-400 font-bold';
-                          } else if (isSelected) {
-                            btnClasses =
-                              'bg-rose-500/18 text-rose-200 border-rose-400 animate-errorNudge';
-                          } else {
-                            btnClasses =
-                              'bg-[#172231]/50 text-[#F2EDE3]/45 border-[#38bdf8]/10';
-                          }
-                        }
+                  <div className="p-3.5 sm:p-4 space-y-4">
+                    {/* Structured Byte Grid */}
+                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                      {binaryGroups.map((byte, idx) => {
+                        const isCurrent = isScanningBinary && idx === scanIndex;
+                        const isDecodedByte = idx < scannedChars.length;
+                        const isInspected = safeInspectIdx === idx;
 
                         return (
                           <button
-                            key={oIdx}
+                            key={idx}
                             type="button"
-                            disabled={hasAnswered}
-                            onClick={() => handleSelectQuizOption(oIdx)}
-                            className={`min-h-[50px] w-full text-left p-3.5 rounded-xl text-xs sm:text-sm font-mono border transition-all active:scale-[0.99] flex items-center justify-between gap-3 ${btnClasses}`}
+                            onClick={() => {
+                              soundManager.playTypingClick();
+                              setInspectedByteIdx(idx);
+                            }}
+                            aria-label={`Byte ${idx + 1}: ${byte}${
+                              isDecodedByte ? `, decoded ${scannedChars[idx]}` : ''
+                            }`}
+                            className={`min-h-[58px] rounded-lg px-2 py-2 border text-center font-mono transition-all duration-200 ${
+                              isCurrent
+                                ? 'bg-cyan-500/25 border-cyan-300 text-white scale-[1.03] ring-1 ring-cyan-400 shadow-[0_0_16px_rgba(34,211,238,0.28)]'
+                                : isDecodedByte && isInspected
+                                ? 'bg-emerald-500/20 border-emerald-300 text-emerald-100 ring-1 ring-emerald-400/60'
+                                : isDecodedByte
+                                ? 'bg-emerald-500/10 border-emerald-400/35 text-emerald-300 hover:border-emerald-300/70'
+                                : isInspected
+                                ? 'bg-violet-500/15 border-violet-400/60 text-cyan-200'
+                                : 'bg-[#0e1726] border-cyan-400/20 text-cyan-300/85 hover:border-cyan-400/50'
+                            }`}
                           >
-                            <span className="flex items-center gap-3 min-w-0">
-                              <span className="w-7 h-7 rounded-lg bg-[#0e1722] border border-current/25 flex items-center justify-center text-xs shrink-0">
-                                {letters[oIdx] ?? oIdx + 1}
-                              </span>
-                              <span className="break-words text-left">{opt}</span>
-                            </span>
-                            {hasAnswered && isCorrect && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                            )}
-                            {hasAnswered && isSelected && !isCorrect && (
-                              <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                            )}
+                            <div className="flex items-center justify-between text-[9px] text-slate-400 px-0.5 mb-0.5">
+                              <span>0x{idx.toString(16).toUpperCase().padStart(2, '0')}</span>
+                              <span>{isDecodedByte ? parseInt(byte, 2) : '8b'}</span>
+                            </div>
+                            <div className="text-[11px] sm:text-xs tracking-tight leading-none font-semibold">
+                              {byte}
+                            </div>
+                            <div
+                              className={`text-xs font-bold mt-1 h-4 ${
+                                isDecodedByte ? 'text-white animate-charDecodePop' : 'text-slate-600'
+                              }`}
+                            >
+                              {isDecodedByte
+                                ? scannedChars[idx] === ' '
+                                  ? '␣'
+                                  : scannedChars[idx]
+                                : '·'}
+                            </div>
                           </button>
                         );
                       })}
                     </div>
 
-                    {currentAnswerIdx !== null && (
-                      <DepthReveal variant="fade" className="pt-2 space-y-4">
-                        <div
-                          className={`p-3.5 rounded-xl text-xs sm:text-sm font-mono border ${
-                            currentAnswerIdx === activeQuestion.correctIdx
-                              ? 'bg-emerald-500/12 border-emerald-400/40 text-emerald-200'
-                              : 'bg-amber-500/12 border-amber-400/40 text-amber-200'
-                          }`}
-                        >
-                          {currentAnswerIdx === activeQuestion.correctIdx
-                            ? activeQuestion.explanation
-                            : `${content.quizTab.wrongFeedback} (${activeQuestion.explanation})`}
+                    {/* 8-Bit Register Inspector */}
+                    <div className="bg-[#0c1524] rounded-lg px-3.5 py-2.5 border border-cyan-400/20 font-mono text-[11px] sm:text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="px-2 py-0.5 rounded bg-[#070d16] border border-cyan-400/30 text-cyan-300">
+                          BYTE #{String(safeInspectIdx + 1).padStart(2, '0')}
+                        </span>
+                        <div className="inline-flex items-center gap-0.5" aria-hidden="true">
+                          {inspectedByte.split('').map((bit, bIdx) => (
+                            <span
+                              key={bIdx}
+                              className={`w-4 h-5 rounded text-[10px] inline-flex items-center justify-center font-bold ${
+                                bit === '1'
+                                  ? 'bg-cyan-400/20 text-cyan-200 border border-cyan-400/40'
+                                  : 'bg-[#070d16] text-slate-500 border border-slate-700/60'
+                              }`}
+                            >
+                              {bit}
+                            </span>
+                          ))}
                         </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-violet-300">
+                          {isInspectedByteDecoded || decodedText || isScanningBinary
+                            ? `DEC ${inspectedDecimal}`
+                            : 'BASE-2'}
+                        </span>
+                        <span className="text-slate-500">→</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 font-bold">
+                          {isInspectedByteDecoded || decodedText
+                            ? inspectedChar === ' '
+                              ? "'SPACE'"
+                              : `'${inspectedChar}'`
+                            : '?'}
+                        </span>
+                      </div>
+                    </div>
 
-                        <button
-                          type="button"
-                          onClick={handleNextQuizQuestion}
-                          className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#38bdf8] text-[#0f1926] font-bold text-sm hover:bg-[#2fa3db] active:scale-[0.98] transition-all"
-                        >
-                          <span>
-                            {currentQuizIdx + 1 < content.quizTab.questions.length
-                              ? content.quizTab.nextQuestionBtn
-                              : content.quizTab.finishBtn}
+                    {/* Live Output Stream Tape */}
+                    {(isScanningBinary || scannedChars.length > 0) && (
+                      <div className="bg-[#060b13] rounded-lg px-3.5 py-3 border border-emerald-400/30 font-mono text-xs sm:text-sm flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-cyan-300 shrink-0 font-bold">stdout&gt;</span>
+                          <span className="text-emerald-300 tracking-wide break-words font-semibold">
+                            {scannedChars.join('')}
                           </span>
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </DepthReveal>
+                        </div>
+                        {isScanningBinary && (
+                          <span className="text-[11px] text-cyan-300 shrink-0 animate-pulse">
+                            {content.binaryTab.decodingLabel}
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
-              ) : (
-                <DepthReveal
-                  variant="achievement"
-                  className="bg-[#122638] border border-[#38bdf8]/45 p-6 sm:p-8 rounded-2xl text-center space-y-4"
-                >
-                  <div className="w-14 h-14 mx-auto rounded-2xl bg-[#0e1722] border border-[#D6B98C]/40 flex items-center justify-center">
-                    <Trophy className="w-7 h-7 text-[#D6B98C]" />
-                  </div>
-                  <p className="font-serif font-bold text-2xl text-[#F2EDE3]">
-                    {content.quizTab.scoreText} {displayQuizScore} /{' '}
-                    {content.quizTab.questions.length}
-                  </p>
 
-                  {/* Visual Summary Pills */}
-                  {quizResults.length === content.quizTab.questions.length && (
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      {quizResults.map((ok, i) => (
-                        <span
-                          key={i}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono border ${
-                            ok
-                              ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
-                              : 'bg-rose-500/15 border-rose-400/40 text-rose-300'
-                          }`}
-                        >
-                          Q{i + 1} {ok ? '✓' : '×'}
-                        </span>
-                      ))}
+                {decodedText ? (
+                  <DepthReveal
+                    variant="achievement"
+                    className="bg-gradient-to-br from-[#0d2233] to-[#0a1a28] border border-emerald-400/55 p-5 rounded-xl text-center space-y-3 shadow-[0_0_28px_rgba(16,185,129,0.16)]"
+                  >
+                    <CheckCircle2 className="w-6 h-6 mx-auto text-emerald-400" />
+                    <p className="text-[11px] font-mono uppercase tracking-widest text-cyan-300">
+                      {content.binaryTab.decodedPrefix}
+                    </p>
+                    <p className="font-serif font-bold text-2xl sm:text-3xl text-white">
+                      {decodedText}
+                    </p>
+                    <p className="text-[11px] font-mono text-slate-300">
+                      8 bits = 1 ASCII character · {binaryGroups.length} bytes verified
+                    </p>
+                    <p className="text-xs font-mono text-emerald-300">
+                      {content.binaryTab.completionMsg}
+                    </p>
+
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={handleResetBinary}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#08101c] border border-cyan-400/30 text-xs font-mono text-slate-200 hover:border-cyan-300 transition-colors"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{content.binaryTab.resetBtn}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundManager.playTypingClick();
+                          switchTab('python');
+                        }}
+                        className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] font-bold text-xs font-mono hover:brightness-110 active:scale-[0.98] transition-all"
+                      >
+                        <span>{content.binaryTab.nextGameBtn}</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </DepthReveal>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isScanningBinary}
+                    onClick={handleDecodeBinary}
+                    className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] font-mono font-bold text-xs sm:text-sm hover:brightness-110 disabled:opacity-60 transition-all shadow-[0_0_20px_rgba(34,211,238,0.25)]"
+                  >
+                    <Play className="w-4 h-4 fill-[#06111e]" />
+                    <span>
+                      {isScanningBinary
+                        ? content.binaryTab.decodingLabel
+                        : content.binaryTab.decodeBtn}
+                    </span>
+                  </button>
+                )}
+              </MotionStage>
+            )}
+
+            {/* ================= GAME 2: PYTHON IDE DEBUGGER ================= */}
+            {activeTab === 'python' && (
+              <MotionStage
+                stageKey="python"
+                variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
+                className="space-y-5"
+              >
+                <GamePanelHeader
+                  code="MODULE 02 // PYTHON IDE & SYNTAX LINTER"
+                  title={content.pythonTab.title}
+                  desc={content.pythonTab.desc}
+                  icon={<Code2 className="w-3.5 h-3.5" />}
+                  statusLabel={pythonSuccess ? 'EXIT CODE 0 · PASS' : '1 SYNTAX ERROR'}
+                  statusTone={pythonSuccess ? 'success' : 'error'}
+                />
+
+                {/* Lightweight Python Code Editor Panel */}
+                <div
+                  className={`bg-[#070d16] rounded-xl border overflow-hidden shadow-inner transition-colors ${
+                    pythonSuccess
+                      ? 'border-emerald-400/55 shadow-[0_0_24px_rgba(16,185,129,0.14)]'
+                      : pythonPatchedPreview
+                      ? 'border-cyan-400/50'
+                      : 'border-rose-400/45'
+                  }`}
+                >
+                  {/* Editor File Tab & Diagnostic Status */}
+                  <div className="bg-[#0e192a] px-3.5 sm:px-4 py-2 border-b border-cyan-400/15 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                        <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-300/80" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#070d16] border border-cyan-400/20 text-xs font-mono text-cyan-200 truncate">
+                        <Code2 className="w-3 h-3 text-cyan-400 shrink-0" />
+                        <span className="truncate">birthday_wish.py</span>
+                      </div>
+                    </div>
+                    <span
+                      className={`text-[11px] font-mono inline-flex items-center gap-1 shrink-0 ${
+                        pythonSuccess
+                          ? 'text-emerald-300'
+                          : pythonPatchedPreview
+                          ? 'text-cyan-300'
+                          : 'text-rose-300'
+                      }`}
+                    >
+                      {pythonSuccess ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Python 3.12 · Verified</span>
+                        </>
+                      ) : pythonPatchedPreview ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Patch staged · Ready to run</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          <span>Ln 1, Col 31</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Syntax-Highlighted Editor Canvas with Line Gutter */}
+                  <div className="p-3.5 sm:p-4 font-mono text-xs sm:text-sm overflow-x-auto space-y-1">
+                    {/* Line 1 */}
+                    <div
+                      className={`flex items-center gap-3 px-2.5 py-1.5 rounded-md ${
+                        pythonSuccess
+                          ? 'bg-emerald-500/10'
+                          : pythonPatchedPreview
+                          ? 'bg-cyan-500/10'
+                          : 'bg-rose-500/12'
+                      }`}
+                    >
+                      <span className="text-slate-500 select-none w-5 text-right shrink-0 border-r border-slate-800 pr-2">
+                        1
+                      </span>
+                      <div className="whitespace-nowrap flex items-center flex-wrap gap-x-1.5">
+                        <span className="text-sky-300">message</span>
+                        <span className="text-slate-300">=</span>
+                        {pythonPatchedPreview ? (
+                          <span className="text-emerald-300">
+                            &quot;Happy Birthday, Mam!
+                            <span className="inline-block text-amber-300 font-bold animate-quoteFixPop">
+                              &quot;
+                            </span>
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-rose-300 underline decoration-wavy decoration-rose-400">
+                              &quot;Happy Birthday, Mam!
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                soundManager.playTypingClick();
+                                setSelectedPythonOption('a');
+                              }}
+                              title="Insert missing closing quote"
+                              className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/25 hover:bg-cyan-500/25 text-rose-200 hover:text-cyan-200 text-[10px] border border-rose-400/50 hover:border-cyan-400/60 transition-colors"
+                            >
+                              + &quot;
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Inline Linter Diagnostic Row */}
+                    {!pythonPatchedPreview && (
+                      <div className="flex items-center gap-3 px-2.5 py-1 text-[11px] text-rose-300/90">
+                        <span className="w-5 shrink-0" />
+                        <span>^ SyntaxError: unterminated string literal</span>
+                      </div>
+                    )}
+
+                    {/* Line 2 */}
+                    <div className="flex items-center gap-3 px-2.5 py-1.5 rounded-md">
+                      <span className="text-slate-500 select-none w-5 text-right shrink-0 border-r border-slate-800 pr-2">
+                        2
+                      </span>
+                      <div className="whitespace-nowrap">
+                        <span className="text-violet-300">print</span>
+                        <span className="text-slate-300">(</span>
+                        <span className="text-sky-300">message</span>
+                        <span className="text-slate-300">)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Integrated Execution Console */}
+                  {pythonSuccess && (
+                    <div className="bg-[#050910] px-4 py-3 border-t border-emerald-400/25 font-mono text-xs space-y-1 animate-fadeIn">
+                      <div className="text-cyan-300/80">$ python3 birthday_wish.py</div>
+                      <div className="text-emerald-300 font-semibold">Happy Birthday, Mam!</div>
                     </div>
                   )}
+                </div>
 
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-xs text-amber-200 font-mono font-bold">
-                    <Award className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{content.quizTab.achievementLabel}</span>
+                <p className="font-sans text-sm text-slate-100 font-medium">
+                  {content.pythonTab.question}
+                </p>
+
+                {/* Selectable Code-Fix Options */}
+                <div className="space-y-2.5">
+                  {content.pythonTab.options.map((opt) => {
+                    const isSelected = selectedPythonOption === opt.id;
+                    const showErrorState = pythonAttempted && !pythonSuccess && isSelected;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={pythonSuccess}
+                        onClick={() => {
+                          soundManager.playTypingClick();
+                          setSelectedPythonOption(opt.id);
+                        }}
+                        className={`min-h-[48px] w-full text-left p-3.5 rounded-xl text-xs sm:text-sm font-mono border transition-all flex items-center justify-between gap-2.5 active:scale-[0.99] ${
+                          pythonSuccess && opt.correct
+                            ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400 font-bold'
+                            : showErrorState
+                            ? 'bg-rose-500/15 text-rose-200 border-rose-400 animate-errorNudge'
+                            : isSelected
+                            ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] border-cyan-300 font-bold shadow-[0_0_16px_rgba(34,211,238,0.22)]'
+                            : 'bg-[#08101c] text-slate-200 border-cyan-400/20 hover:border-cyan-400/55'
+                        } disabled:opacity-90`}
+                      >
+                        <span className="break-words">{opt.label}</span>
+                        {pythonSuccess && opt.correct && (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        )}
+                        {showErrorState && <XCircle className="w-4 h-4 text-rose-400 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {pythonAttempted && !pythonSuccess && (
+                  <div className="p-3.5 rounded-xl bg-rose-500/12 border border-rose-400/45 text-xs sm:text-sm font-mono text-rose-200 animate-errorNudge">
+                    {content.pythonTab.hint}
+                  </div>
+                )}
+
+                {pythonSuccess ? (
+                  <DepthReveal
+                    variant="achievement"
+                    className="bg-gradient-to-br from-[#0d2233] to-[#0a1a28] border border-emerald-400/55 p-5 rounded-xl text-center font-mono text-xs sm:text-sm space-y-3 shadow-[0_0_28px_rgba(16,185,129,0.16)]"
+                  >
+                    <CheckCircle2 className="w-6 h-6 mx-auto text-emerald-400" />
+                    <p className="whitespace-pre-line text-emerald-200">
+                      {content.pythonTab.successMsg}
+                    </p>
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-xs text-amber-200 font-bold">
+                      <Trophy className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{content.pythonTab.achievementLabel}</span>
+                    </div>
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={handleResetPython}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#08101c] border border-cyan-400/30 text-xs text-slate-200 hover:border-cyan-300"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{content.pythonTab.retryBtn}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundManager.playTypingClick();
+                          switchTab('cake');
+                        }}
+                        className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] font-bold text-xs hover:brightness-110 active:scale-[0.98] transition-all"
+                      >
+                        <span>{content.pythonTab.nextGameBtn}</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </DepthReveal>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleRunPythonFix}
+                    disabled={!selectedPythonOption}
+                    className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] font-mono font-bold text-xs sm:text-sm hover:brightness-110 disabled:opacity-45 transition-all shadow-[0_0_20px_rgba(34,211,238,0.22)]"
+                  >
+                    <Play className="w-4 h-4 fill-[#06111e]" />
+                    <span>{content.pythonTab.runBtn}</span>
+                  </button>
+                )}
+              </MotionStage>
+            )}
+
+            {/* ================= GAME 3: CAKE CONFIGURATION STUDIO ================= */}
+            {activeTab === 'cake' && (
+              <MotionStage
+                stageKey="cake"
+                variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
+                className="space-y-5"
+              >
+                <GamePanelHeader
+                  code="MODULE 03 // CAKE CONFIGURATION STUDIO"
+                  title={content.cakeTab.title}
+                  desc={content.cakeTab.desc}
+                  icon={<Sliders className="w-3.5 h-3.5" />}
+                  statusLabel={
+                    isBuildingCake
+                      ? `COMPILING ${cakeStageIndex}/4`
+                      : cakeCreated
+                      ? 'BUILD DEPLOYED'
+                      : 'LIVE PREVIEW'
+                  }
+                  statusTone={
+                    cakeCreated ? 'success' : isBuildingCake ? 'violet' : 'active'
+                  }
+                />
+
+                {/* Split Studio Layout: Live Preview + Configuration Parameters */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  {/* LIVE PREVIEW PANEL */}
+                  <div
+                    className={`lg:col-span-5 rounded-xl border overflow-hidden transition-all duration-500 ${
+                      cakeCreated
+                        ? 'bg-gradient-to-b from-[#0d1f30] to-[#070e18] border-emerald-400/55 shadow-[0_0_26px_rgba(16,185,129,0.16)]'
+                        : isBuildingCake
+                        ? 'bg-[#0b1829] border-violet-400/50'
+                        : 'bg-[#070d16] border-cyan-400/25'
+                    }`}
+                  >
+                    <div className="bg-[#0e192a] px-3.5 py-2 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
+                      <span className="inline-flex items-center gap-1.5 text-cyan-300 font-semibold">
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>LIVE PREVIEW</span>
+                      </span>
+                      <span className="text-violet-300">
+                        {isBuildingCake
+                          ? `STAGE ${cakeStageIndex}/4`
+                          : cakeCreated
+                          ? 'READY'
+                          : 'REALTIME'}
+                      </span>
+                    </div>
+
+                    <div className="p-4 sm:p-5 text-center relative overflow-hidden">
+                      <div
+                        aria-hidden="true"
+                        className={`absolute inset-0 pointer-events-none transition-opacity duration-500 bg-[radial-gradient(circle_at_center,_rgba(56,189,248,0.14)_0%,_rgba(167,139,250,0.06)_45%,_transparent_72%)] ${
+                          cakeCreated ? 'opacity-100' : 'opacity-65'
+                        }`}
+                      />
+
+                      <div
+                        className={`relative z-10 transition-transform duration-500 flex justify-center ${
+                          cakeBuildStage === 'prep'
+                            ? 'scale-[0.94] opacity-90'
+                            : cakeBuildStage === 'cake' ||
+                              cakeBuildStage === 'decor' ||
+                              cakeBuildStage === 'candles'
+                            ? 'scale-[0.98]'
+                            : cakeCreated
+                            ? 'scale-[1.03]'
+                            : 'scale-100'
+                        }`}
+                      >
+                        <BirthdayCakeSVG
+                          flavorIndex={selectedFlavor}
+                          frostingIndex={selectedFrosting}
+                          toppingIndex={selectedTopping}
+                          candleIndex={selectedCandle}
+                          size="lg"
+                          lit={cakeIsLit}
+                          showToppings={cakeShowToppings}
+                          showCandles={cakeShowCandles}
+                          animateEntrance={false}
+                        />
+                      </div>
+
+                      {isBuildingCake && (
+                        <div className="relative z-10 max-w-xs mx-auto mt-3 space-y-2 animate-fadeIn">
+                          <div className="w-full h-1.5 rounded-full bg-[#060b13] overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-all duration-200"
+                              style={{ width: `${(cakeStageIndex / 4) * 100}%` }}
+                            />
+                          </div>
+                          <div className="grid grid-cols-4 gap-1 text-[10px] font-mono">
+                            {[
+                              { step: 1, label: content.cakeTab.flavorLabel },
+                              { step: 2, label: content.cakeTab.frostingLabel },
+                              { step: 3, label: content.cakeTab.toppingLabel },
+                              { step: 4, label: content.cakeTab.candleLabel }
+                            ].map((item) => (
+                              <span
+                                key={item.step}
+                                className={`py-0.5 rounded px-1 truncate ${
+                                  cakeStageIndex >= item.step
+                                    ? 'text-cyan-300 font-semibold'
+                                    : 'text-slate-500'
+                                }`}
+                              >
+                                {cakeStageIndex >= item.step ? '✓ ' : ''}
+                                {item.label}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Spec Readout */}
+                      <div className="relative z-10 mt-3 pt-3 border-t border-cyan-400/15 grid grid-cols-2 gap-1.5 text-left text-[10px] font-mono">
+                        <div className="bg-[#0a1321] px-2.5 py-1.5 rounded border border-cyan-400/15 truncate">
+                          <span className="text-slate-400 block">FLAVOUR</span>
+                          <span className="text-cyan-200 font-semibold">
+                            {content.cakeTab.flavors[selectedFlavor]}
+                          </span>
+                        </div>
+                        <div className="bg-[#0a1321] px-2.5 py-1.5 rounded border border-cyan-400/15 truncate">
+                          <span className="text-slate-400 block">FROSTING</span>
+                          <span className="text-violet-200 font-semibold">
+                            {content.cakeTab.frostings[selectedFrosting]}
+                          </span>
+                        </div>
+                        <div className="bg-[#0a1321] px-2.5 py-1.5 rounded border border-cyan-400/15 truncate">
+                          <span className="text-slate-400 block">TOPPING</span>
+                          <span className="text-emerald-200 font-semibold">
+                            {content.cakeTab.toppings[selectedTopping]}
+                          </span>
+                        </div>
+                        <div className="bg-[#0a1321] px-2.5 py-1.5 rounded border border-cyan-400/15 truncate">
+                          <span className="text-slate-400 block">CANDLES</span>
+                          <span className="text-amber-200 font-semibold">
+                            {content.cakeTab.candles[selectedCandle]}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
-                  <div>
-                    <button
-                      type="button"
-                      onClick={handleResetQuiz}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0e1722] border border-[#38bdf8]/40 text-xs font-mono text-[#F2EDE3] hover:border-[#38bdf8] active:scale-[0.98] transition-all"
+                  {/* CONFIGURATION CONTROLS PANEL */}
+                  <div className="lg:col-span-7 bg-[#070d16] rounded-xl border border-cyan-400/25 overflow-hidden">
+                    <div className="bg-[#0e192a] px-3.5 py-2 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
+                      <span className="inline-flex items-center gap-1.5 text-cyan-300 font-semibold">
+                        <Sliders className="w-3.5 h-3.5" />
+                        <span>CONFIGURATION</span>
+                      </span>
+                      <span className="text-slate-400">4 PARAMETERS</span>
+                    </div>
+
+                    <div className="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5 font-sans text-xs">
+                      {/* Flavour */}
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] text-cyan-300 font-mono block font-bold uppercase tracking-wider">
+                          {content.cakeTab.flavorLabel}
+                        </span>
+                        {content.cakeTab.flavors.map((fl, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            disabled={isBuildingCake}
+                            onClick={() => {
+                              soundManager.playTypingClick();
+                              setSelectedFlavor(i);
+                              resetCakeSelectionState();
+                            }}
+                            className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                              selectedFlavor === i
+                                ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] border-cyan-300 font-bold shadow-[0_0_12px_rgba(34,211,238,0.22)]'
+                                : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-cyan-400/55'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                              style={{ backgroundColor: flavorSwatches[i % flavorSwatches.length] }}
+                            />
+                            <span className="truncate">{fl}</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Frosting */}
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] text-violet-300 font-mono block font-bold uppercase tracking-wider">
+                          {content.cakeTab.frostingLabel}
+                        </span>
+                        {content.cakeTab.frostings.map((fr, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            disabled={isBuildingCake}
+                            onClick={() => {
+                              soundManager.playTypingClick();
+                              setSelectedFrosting(i);
+                              resetCakeSelectionState();
+                            }}
+                            className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                              selectedFrosting === i
+                                ? 'bg-gradient-to-r from-violet-400 to-indigo-400 text-[#070b18] border-violet-300 font-bold shadow-[0_0_12px_rgba(167,139,250,0.22)]'
+                                : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-violet-400/55'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                              style={{ backgroundColor: frostingSwatches[i % frostingSwatches.length] }}
+                            />
+                            <span className="truncate">{fr}</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Topping */}
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] text-emerald-300 font-mono block font-bold uppercase tracking-wider">
+                          {content.cakeTab.toppingLabel}
+                        </span>
+                        {content.cakeTab.toppings.map((top, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            disabled={isBuildingCake}
+                            onClick={() => {
+                              soundManager.playTypingClick();
+                              setSelectedTopping(i);
+                              resetCakeSelectionState();
+                            }}
+                            className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                              selectedTopping === i
+                                ? 'bg-gradient-to-r from-emerald-400 to-teal-400 text-[#051411] border-emerald-300 font-bold shadow-[0_0_12px_rgba(52,211,153,0.22)]'
+                                : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-emerald-400/55'
+                            }`}
+                          >
+                            <span
+                              className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${
+                                selectedTopping === i ? 'bg-[#051411]/15' : 'bg-[#152236]'
+                              }`}
+                            >
+                              {renderToppingMiniIcon(i)}
+                            </span>
+                            <span className="truncate">{top}</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Candles */}
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] text-amber-300 font-mono block font-bold uppercase tracking-wider">
+                          {content.cakeTab.candleLabel}
+                        </span>
+                        {content.cakeTab.candles.map((cand, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            disabled={isBuildingCake}
+                            onClick={() => {
+                              soundManager.playTypingClick();
+                              setSelectedCandle(i);
+                              resetCakeSelectionState();
+                            }}
+                            className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2 ${
+                              selectedCandle === i
+                                ? 'bg-gradient-to-r from-amber-300 to-[#D6B98C] text-[#110d05] border-amber-200 font-bold shadow-[0_0_12px_rgba(251,191,36,0.22)]'
+                                : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-amber-300/55'
+                            }`}
+                          >
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 flex items-center gap-0.5 ${
+                                selectedCandle === i
+                                  ? 'bg-[#110d05]/15 text-[#110d05]'
+                                  : 'bg-[#152236] text-amber-300'
+                              }`}
+                            >
+                              <Flame className="w-2.5 h-2.5" />
+                              <span>{candleCounts[i % candleCounts.length]}</span>
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
+                              style={{ backgroundColor: candleSwatches[i % candleSwatches.length] }}
+                            />
+                            <span className="truncate">{cand}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {cakeCreated ? (
+                  <DepthReveal
+                    variant="achievement"
+                    className="bg-gradient-to-br from-[#0d2233] to-[#0a1a28] border border-emerald-400/55 p-5 rounded-xl text-center space-y-3 shadow-[0_0_28px_rgba(16,185,129,0.16)]"
+                  >
+                    <div className="inline-flex items-center gap-1.5 text-xs font-mono text-cyan-300">
+                      <Sparkles className="w-4 h-4" />
+                      <span>
+                        {content.cakeTab.flavors[selectedFlavor]} ·{' '}
+                        {content.cakeTab.candles[selectedCandle]}
+                      </span>
+                    </div>
+                    <p className="text-white font-serif font-bold text-xl">
+                      {content.cakeTab.resultTitle}
+                    </p>
+                    <p className="text-sm sm:text-base font-serif italic text-slate-200">
+                      {content.cakeTab.resultWish}
+                    </p>
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-xs font-mono text-amber-200 font-bold">
+                      <Trophy className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{content.cakeTab.achievementLabel}</span>
+                    </div>
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundManager.playTypingClick();
+                          resetCakeSelectionState();
+                        }}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#08101c] border border-cyan-400/30 text-xs font-mono text-slate-200 hover:border-cyan-300"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{content.cakeTab.rebuildBtn}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          soundManager.playTypingClick();
+                          switchTab('quiz');
+                        }}
+                        className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] font-bold text-xs font-mono hover:brightness-110 active:scale-[0.98] transition-all"
+                      >
+                        <span>{content.cakeTab.nextGameBtn}</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </DepthReveal>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isBuildingCake}
+                    onClick={handleCreateCake}
+                    className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-cyan-400 to-violet-400 text-[#06111e] font-mono font-bold text-xs sm:text-sm hover:brightness-110 disabled:opacity-65 transition-all shadow-[0_0_20px_rgba(34,211,238,0.24)]"
+                  >
+                    <Cake className="w-4 h-4" />
+                    <span>
+                      {isBuildingCake ? content.cakeTab.buildingLabel : content.cakeTab.buildBtn}
+                    </span>
+                  </button>
+                )}
+              </MotionStage>
+            )}
+
+            {/* ================= GAME 4: CS CHALLENGE QUIZ ================= */}
+            {activeTab === 'quiz' && (
+              <MotionStage
+                stageKey="quiz"
+                variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
+                className="space-y-5"
+              >
+                <GamePanelHeader
+                  code="MODULE 04 // CS BENCHMARK CHALLENGE"
+                  title={content.quizTab.title}
+                  desc={content.quizTab.desc}
+                  icon={<HelpCircle className="w-3.5 h-3.5" />}
+                  statusLabel={
+                    quizSubmitted
+                      ? `SCORE ${quizScore}/${content.quizTab.questions.length}`
+                      : `QUESTION ${currentQuizIdx + 1}/${content.quizTab.questions.length}`
+                  }
+                  statusTone={quizSubmitted ? 'success' : 'active'}
+                />
+
+                {!quizSubmitted ? (
+                  <div className="space-y-4">
+                    {/* Challenge Progress Telemetry */}
+                    <div className="bg-[#070d16] p-3.5 rounded-xl border border-cyan-400/20 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-slate-400 mr-1 hidden sm:inline">CHALLENGE:</span>
+                          {content.quizTab.questions.map((_, qIdx) => {
+                            const answered = qIdx < quizResults.length;
+                            const wasCorrect = quizResults[qIdx];
+                            const isCurrent = qIdx === currentQuizIdx;
+                            return (
+                              <span
+                                key={qIdx}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] border transition-colors ${
+                                  answered
+                                    ? wasCorrect
+                                      ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300'
+                                      : 'bg-rose-500/15 border-rose-400/50 text-rose-300'
+                                    : isCurrent
+                                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 font-bold'
+                                    : 'bg-[#0e1726] border-slate-700/70 text-slate-400'
+                                }`}
+                              >
+                                <span>Q{qIdx + 1}</span>
+                                {answered && <span>{wasCorrect ? '✓' : '×'}</span>}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <span className="text-cyan-300 font-semibold">
+                          PASSED: {quizScore} / {content.quizTab.questions.length}
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-[#0e1726] rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-cyan-400 to-violet-400 transition-all duration-300"
+                          style={{
+                            width: `${Math.round(
+                              ((currentQuizIdx + (currentAnswerIdx !== null ? 1 : 0)) /
+                                content.quizTab.questions.length) *
+                                100
+                            )}%`
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Active Question Card */}
+                    <div
+                      key={currentQuizIdx}
+                      className="bg-[#070d16] p-4 sm:p-6 rounded-xl border border-cyan-400/25 space-y-4 animate-quizSlide"
                     >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>{content.quizTab.retryBtn}</span>
-                    </button>
+                      <p className="font-serif font-bold text-base sm:text-lg text-[#F8FAFC] leading-snug">
+                        {activeQuestion.q}
+                      </p>
+
+                      <div className="space-y-2.5">
+                        {activeQuestion.options.map((opt, oIdx) => {
+                          const hasAnswered = currentAnswerIdx !== null;
+                          const isSelected = currentAnswerIdx === oIdx;
+                          const isCorrect = oIdx === activeQuestion.correctIdx;
+                          const letters = ['A', 'B', 'C', 'D'];
+
+                          let btnClasses =
+                            'bg-[#0c1524] text-slate-100 border-cyan-400/20 hover:border-cyan-400/60 hover:bg-[#101c30]';
+                          if (hasAnswered) {
+                            if (isCorrect) {
+                              btnClasses =
+                                'bg-emerald-500/18 text-emerald-200 border-emerald-400 font-bold';
+                            } else if (isSelected) {
+                              btnClasses =
+                                'bg-rose-500/18 text-rose-200 border-rose-400 animate-errorNudge';
+                            } else {
+                              btnClasses =
+                                'bg-[#0a111d] text-slate-500 border-slate-800';
+                            }
+                          }
+
+                          return (
+                            <button
+                              key={oIdx}
+                              type="button"
+                              disabled={hasAnswered}
+                              onClick={() => handleSelectQuizOption(oIdx)}
+                              className={`min-h-[50px] w-full text-left p-3.5 rounded-xl text-xs sm:text-sm font-mono border transition-all active:scale-[0.99] flex items-center justify-between gap-3 ${btnClasses}`}
+                            >
+                              <span className="flex items-center gap-3 min-w-0">
+                                <span className="w-7 h-7 rounded-md bg-[#060b13] border border-current/25 flex items-center justify-center text-xs shrink-0">
+                                  {letters[oIdx] ?? oIdx + 1}
+                                </span>
+                                <span className="break-words text-left">{opt}</span>
+                              </span>
+                              {hasAnswered && isCorrect && (
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                              )}
+                              {hasAnswered && isSelected && !isCorrect && (
+                                <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {currentAnswerIdx !== null && (
+                        <DepthReveal variant="fade" className="pt-2 space-y-4">
+                          <div
+                            className={`p-3.5 rounded-xl text-xs sm:text-sm font-mono border ${
+                              currentAnswerIdx === activeQuestion.correctIdx
+                                ? 'bg-emerald-500/12 border-emerald-400/45 text-emerald-200'
+                                : 'bg-amber-500/12 border-amber-400/45 text-amber-200'
+                            }`}
+                          >
+                            {currentAnswerIdx === activeQuestion.correctIdx
+                              ? activeQuestion.explanation
+                              : `${content.quizTab.wrongFeedback} (${activeQuestion.explanation})`}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={handleNextQuizQuestion}
+                            className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] font-mono font-bold text-xs sm:text-sm hover:brightness-110 active:scale-[0.98] transition-all"
+                          >
+                            <span>
+                              {currentQuizIdx + 1 < content.quizTab.questions.length
+                                ? content.quizTab.nextQuestionBtn
+                                : content.quizTab.finishBtn}
+                            </span>
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                        </DepthReveal>
+                      )}
+                    </div>
                   </div>
-                </DepthReveal>
-              )}
-            </MotionStage>
-          )}
+                ) : (
+                  <DepthReveal
+                    variant="achievement"
+                    className="bg-gradient-to-br from-[#0d2233] to-[#0a1a28] border border-cyan-400/50 p-6 sm:p-8 rounded-xl text-center space-y-4 shadow-[0_0_28px_rgba(34,211,238,0.16)]"
+                  >
+                    <div className="w-14 h-14 mx-auto rounded-xl bg-[#070d16] border border-cyan-400/40 flex items-center justify-center">
+                      <Trophy className="w-7 h-7 text-amber-300" />
+                    </div>
+                    <p className="font-serif font-bold text-2xl text-white">
+                      {content.quizTab.scoreText} {displayQuizScore} /{' '}
+                      {content.quizTab.questions.length}
+                    </p>
+
+                    {quizResults.length === content.quizTab.questions.length && (
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {quizResults.map((ok, i) => (
+                          <span
+                            key={i}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono border ${
+                              ok
+                                ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                                : 'bg-rose-500/15 border-rose-400/40 text-rose-300'
+                            }`}
+                          >
+                            Q{i + 1} {ok ? '✓' : '×'}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-xs text-amber-200 font-mono font-bold">
+                      <Award className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{content.quizTab.achievementLabel}</span>
+                    </div>
+
+                    <div>
+                      <button
+                        type="button"
+                        onClick={handleResetQuiz}
+                        className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#08101c] border border-cyan-400/40 text-xs font-mono text-slate-100 hover:border-cyan-300 active:scale-[0.98] transition-all"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{content.quizTab.retryBtn}</span>
+                      </button>
+                    </div>
+                  </DepthReveal>
+                )}
+              </MotionStage>
+            )}
+          </div>
         </div>
 
         {/* Next Section button hidden until all 4 mini-games complete */}

@@ -3,7 +3,6 @@ import {
   Terminal as TerminalIcon,
   CornerDownLeft,
   Trash2,
-  Play,
   RotateCcw,
   Volume2,
   VolumeX,
@@ -13,7 +12,7 @@ import {
 import { TranslationContent } from '../data/birthdayData';
 import { soundManager } from '../utils/sound';
 import { CompletionContinueBlock, StepStatus, StepStatusBadge } from './StepProgressionUI';
-import { StaggerItem, getPrefersReducedMotion, useAnimationSequence } from '../animation';
+import { getPrefersReducedMotion, useAnimationSequence } from '../animation';
 
 interface Section3Props {
   content: TranslationContent['section3'];
@@ -24,9 +23,15 @@ interface Section3Props {
 }
 
 interface LogEntry {
-  type: 'input' | 'output' | 'system' | 'error';
+  id: number;
+  type: 'system' | 'command';
+  command?: string;
   text: string;
+  variant?: 'output' | 'error';
+  status?: 'running' | 'success' | 'error';
 }
+
+const CORE_COMMANDS = ['help', 'birthday', 'friendly', 'silence', 'surprise'] as const;
 
 export const Section3Terminal: React.FC<Section3Props> = ({
   content,
@@ -35,46 +40,61 @@ export const Section3Terminal: React.FC<Section3Props> = ({
   onComplete,
   onNext
 }) => {
-  const [currentStepIndex, setCurrentStepIndex] = useState(isCompleted ? content.steps.length : 0);
+  const [completedCommands, setCompletedCommands] = useState<string[]>(() =>
+    isCompleted ? [...CORE_COMMANDS] : []
+  );
+  const completedCommandsRef = useRef<string[]>(completedCommands);
   const [guidedDone, setGuidedDone] = useState(isCompleted);
-  const [isManualMode, setIsManualMode] = useState(false);
   const [inputVal, setInputVal] = useState('');
   const [isTypingOutput, setIsTypingOutput] = useState(false);
+  const [executionBanner, setExecutionBanner] = useState<{
+    state: 'idle' | 'running' | 'success' | 'error';
+    command?: string;
+  }>({ state: 'idle' });
   const [isMuted, setIsMuted] = useState(() => soundManager.getMuted());
+
+  const logIdRef = useRef(1);
+  const nextLogId = () => {
+    logIdRef.current += 1;
+    return logIdRef.current;
+  };
 
   const [logs, setLogs] = useState<LogEntry[]>(() =>
     isCompleted
       ? [
-          { type: 'system', text: 'Classroom OS [Version 12.0.26] - Guided Mobile Terminal' },
-          ...content.steps.flatMap((step) => [
-            { type: 'input' as const, text: `> ${step.command}` },
-            { type: 'output' as const, text: step.output }
-          ])
+          { id: 1, type: 'system', text: 'Classroom OS [v12.0.26] — type "help" for commands' },
+          ...content.steps.map((step, idx) => ({
+            id: idx + 2,
+            type: 'command' as const,
+            command: step.command,
+            text: step.output,
+            variant: 'output' as const,
+            status: 'success' as const
+          }))
         ]
-      : [{ type: 'system', text: 'BIOS check... OK | Initializing Classroom OS [v12.0.26]' }]
+      : [{ id: 1, type: 'system', text: 'Classroom OS [v12.0.26] — type "help" for commands' }]
   );
 
-  const [justCompletedCmd, setJustCompletedCmd] = useState<string | null>(null);
   const [bootPhase, setBootPhase] = useState<'booting' | 'ready'>(isCompleted ? 'ready' : 'booting');
 
   const terminalScrollRef = useRef<HTMLDivElement>(null);
+  const manualInputRef = useRef<HTMLInputElement>(null);
   const typingTimerRef = useRef<number | null>(null);
-  const bootTimersRef = useRef<number[]>([]);
-  const cmdFeedbackTimerRef = useRef<number | null>(null);
+  const bootTimerRef = useRef<number | null>(null);
+  const reducedRunTimerRef = useRef<number | null>(null);
   const runningStepRef = useRef(false);
 
   const { step: revealStep, runTimeline } = useAnimationSequence({
     initialPhase: isCompleted ? 'completed' : 'entering',
-    initialStep: isCompleted ? 3 : 0
+    initialStep: isCompleted ? 2 : 0
   });
 
   useEffect(() => {
     if (isCompleted) return;
     runTimeline([
       { phase: 'entering', step: 0, delayMs: 0 },
-      { phase: 'revealing', step: 1, delayMs: 110 },
-      { phase: 'revealing', step: 2, delayMs: 150 },
-      { phase: 'completed', step: 3, delayMs: 170 }
+      { phase: 'revealing', step: 1, delayMs: 80 },
+      { phase: 'completed', step: 2, delayMs: 120 }
     ]);
   }, [isCompleted, runTimeline]);
 
@@ -86,47 +106,50 @@ export const Section3Terminal: React.FC<Section3Props> = ({
     if (isCompleted) return;
     if (getPrefersReducedMotion()) {
       setBootPhase('ready');
-      setLogs([
-        { type: 'system', text: 'Classroom OS [Version 12.0.26] - Guided Mobile Terminal' },
-        { type: 'system', text: 'Tap "Run Next Command" below to start step 01.' }
-      ]);
       return;
     }
 
-    const t1 = window.setTimeout(() => {
-      setLogs((prev) =>
-        prev.some((l) => l.type === 'input')
-          ? prev
-          : [...prev, { type: 'system', text: 'Loading Classroom.exe modules... Ready.' }]
-      );
-    }, 220);
-
-    const t2 = window.setTimeout(() => {
+    bootTimerRef.current = window.setTimeout(() => {
+      bootTimerRef.current = null;
       setBootPhase('ready');
-      setLogs((prev) =>
-        prev.some((l) => l.type === 'input')
-          ? prev
-          : [...prev, { type: 'system', text: 'Tap "Run Next Command" below to start step 01.' }]
-      );
-    }, 480);
+    }, 200);
 
-    bootTimersRef.current = [t1, t2];
     return () => {
-      bootTimersRef.current.forEach((id) => window.clearTimeout(id));
-      bootTimersRef.current = [];
+      if (bootTimerRef.current !== null) {
+        window.clearTimeout(bootTimerRef.current);
+        bootTimerRef.current = null;
+      }
     };
   }, [isCompleted]);
 
-  useEffect(() => {
+  // Deterministic post-render scroll strictly inside the terminal output container
+  const scrollTerminalToBottom = useCallback(() => {
     const el = terminalScrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
-  }, [logs]);
+  }, []);
+
+  useEffect(() => {
+    scrollTerminalToBottom();
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      scrollTerminalToBottom();
+      raf2 = window.requestAnimationFrame(scrollTerminalToBottom);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [logs, isTypingOutput, executionBanner.state, scrollTerminalToBottom]);
 
   const stopTypingAnimation = useCallback(() => {
     if (typingTimerRef.current !== null) {
       window.clearInterval(typingTimerRef.current);
       typingTimerRef.current = null;
+    }
+    if (reducedRunTimerRef.current !== null) {
+      window.clearTimeout(reducedRunTimerRef.current);
+      reducedRunTimerRef.current = null;
     }
     setIsTypingOutput(false);
     runningStepRef.current = false;
@@ -134,13 +157,41 @@ export const Section3Terminal: React.FC<Section3Props> = ({
 
   useEffect(() => {
     return () => {
-      bootTimersRef.current.forEach((id) => window.clearTimeout(id));
-      if (cmdFeedbackTimerRef.current !== null) {
-        window.clearTimeout(cmdFeedbackTimerRef.current);
+      if (bootTimerRef.current !== null) {
+        window.clearTimeout(bootTimerRef.current);
       }
       stopTypingAnimation();
     };
   }, [stopTypingAnimation]);
+
+  const markCoreCommandCompleted = useCallback(
+    (cmdRaw: string, shouldPlayChime = false) => {
+      const normalized = cmdRaw.trim().toLowerCase();
+      if (!CORE_COMMANDS.includes(normalized as (typeof CORE_COMMANDS)[number])) {
+        if (shouldPlayChime) soundManager.playCelebrationChime();
+        return;
+      }
+
+      const prev = completedCommandsRef.current;
+      if (prev.includes(normalized)) {
+        if (shouldPlayChime) soundManager.playCelebrationChime();
+        return;
+      }
+
+      const next = [...prev, normalized];
+      completedCommandsRef.current = next;
+      setCompletedCommands(next);
+
+      if (next.length >= CORE_COMMANDS.length) {
+        setGuidedDone(true);
+        onComplete();
+        soundManager.playCelebrationChime();
+      } else if (shouldPlayChime) {
+        soundManager.playCelebrationChime();
+      }
+    },
+    [onComplete]
+  );
 
   const appendCommandWithAmbientTyping = useCallback(
     (
@@ -150,58 +201,97 @@ export const Section3Terminal: React.FC<Section3Props> = ({
       onFinish?: () => void
     ) => {
       stopTypingAnimation();
+      runningStepRef.current = true;
+      setIsTypingOutput(true);
+      setExecutionBanner({ state: 'running', command: commandText });
+
+      const entryId = nextLogId();
 
       if (getPrefersReducedMotion()) {
         setLogs((prev) => [
           ...prev,
-          { type: 'input', text: `> ${commandText}` },
-          { type: responseType, text: responseText }
+          {
+            id: entryId,
+            type: 'command',
+            command: commandText,
+            text: responseText,
+            variant: responseType,
+            status: 'running'
+          }
         ]);
         if (responseType === 'error') {
           soundManager.playTerminalError();
         }
-        onFinish?.();
+        reducedRunTimerRef.current = window.setTimeout(() => {
+          reducedRunTimerRef.current = null;
+          setLogs((prev) =>
+            prev.map((item) =>
+              item.id === entryId
+                ? { ...item, status: responseType === 'error' ? 'error' : 'success' }
+                : item
+            )
+          );
+          setExecutionBanner({
+            state: responseType === 'error' ? 'error' : 'success',
+            command: commandText
+          });
+          setIsTypingOutput(false);
+          runningStepRef.current = false;
+          onFinish?.();
+        }, 200);
         return;
       }
 
       setLogs((prev) => [
         ...prev,
-        { type: 'input', text: `> ${commandText}` },
-        { type: responseType, text: '' }
+        {
+          id: entryId,
+          type: 'command',
+          command: commandText,
+          text: '',
+          variant: responseType,
+          status: 'running'
+        }
       ]);
 
       if (responseType === 'error') {
         soundManager.playTerminalError();
       }
 
-      setIsTypingOutput(true);
       let charIndex = 0;
       const stepSize = responseText.length > 90 ? 3 : 2;
 
       typingTimerRef.current = window.setInterval(() => {
         charIndex = Math.min(charIndex + stepSize, responseText.length);
         const currentSlice = responseText.slice(0, charIndex);
+        const done = charIndex >= responseText.length;
 
-        setLogs((prev) => {
-          if (prev.length === 0) return prev;
-          const updated = [...prev];
-          updated[updated.length - 1] = {
-            ...updated[updated.length - 1],
-            text: currentSlice
-          };
-          return updated;
-        });
+        setLogs((prev) =>
+          prev.map((item) =>
+            item.id === entryId
+              ? {
+                  ...item,
+                  text: currentSlice,
+                  status: done ? (responseType === 'error' ? 'error' : 'success') : 'running'
+                }
+              : item
+          )
+        );
 
         const lastChar = currentSlice[currentSlice.length - 1];
         if (charIndex % 3 === 0 || lastChar === '\n') {
           soundManager.playAmbientTypeTick(lastChar === ' ' || lastChar === '\n');
         }
 
-        if (charIndex >= responseText.length) {
+        if (done) {
           stopTypingAnimation();
+          setExecutionBanner({
+            state: responseType === 'error' ? 'error' : 'success',
+            command: commandText
+          });
           onFinish?.();
         }
-      }, 24);
+      }, 22);
     },
     [stopTypingAnimation]
   );
@@ -251,39 +341,46 @@ export const Section3Terminal: React.FC<Section3Props> = ({
         default:
           return {
             type: 'error',
-            text: `Command not recognized: "${cmd}". Type "help" for valid commands.`
+            text: `Command not recognized: "${cmd}". Type "help" for available commands.`
           };
       }
     },
     [content.helpText, getStepOutput]
   );
 
-  const handleRunNext = () => {
-    // Prevent accidental double clicks or running next before current command finishes executing
-    if (runningStepRef.current || isTypingOutput || currentStepIndex >= content.steps.length) {
+  const handleRunCommand = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (runningStepRef.current || isTypingOutput) return;
+    const raw = inputVal.trim();
+    if (!raw) return;
+
+    soundManager.playReturnKey();
+    const result = resolveCommand(raw);
+
+    const isCoarsePointer =
+      typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+    if (isCoarsePointer) {
+      manualInputRef.current?.blur();
+    }
+
+    if (result.type === 'clear') {
+      stopTypingAnimation();
+      setExecutionBanner({ state: 'idle' });
+      setLogs([{ id: nextLogId(), type: 'system', text: 'Terminal cleared. Type "help" for commands.' }]);
+      setInputVal('');
+      if (!isCoarsePointer) {
+        manualInputRef.current?.focus();
+      }
       return;
     }
-    runningStepRef.current = true;
-    soundManager.playReturnKey();
 
-    const step = content.steps[currentStepIndex];
-    const nextIdx = currentStepIndex + 1;
-    const reachedEnd = nextIdx >= content.steps.length;
-
-    appendCommandWithAmbientTyping(step.command, step.output, 'output', () => {
-      setJustCompletedCmd(step.command);
-      if (cmdFeedbackTimerRef.current !== null) {
-        window.clearTimeout(cmdFeedbackTimerRef.current);
+    setInputVal('');
+    appendCommandWithAmbientTyping(raw, result.text, result.type, () => {
+      if (result.type === 'output') {
+        markCoreCommandCompleted(raw, Boolean(result.celebrate));
       }
-      cmdFeedbackTimerRef.current = window.setTimeout(() => {
-        setJustCompletedCmd(null);
-      }, 950);
-
-      setCurrentStepIndex(nextIdx);
-      if (reachedEnd) {
-        setGuidedDone(true);
-        onComplete();
-        soundManager.playCelebrationChime();
+      if (!isCoarsePointer) {
+        manualInputRef.current?.focus();
       }
     });
   };
@@ -291,38 +388,13 @@ export const Section3Terminal: React.FC<Section3Props> = ({
   const handleReplayJourney = () => {
     stopTypingAnimation();
     soundManager.playTypingClick();
-    setJustCompletedCmd(null);
+    setExecutionBanner({ state: 'idle' });
     setBootPhase('ready');
-    setCurrentStepIndex(0);
+    completedCommandsRef.current = [];
+    setCompletedCommands([]);
     setGuidedDone(false);
-    setLogs([
-      { type: 'system', text: 'Terminal sequence reset.' },
-      { type: 'system', text: 'Tap "Run Next Command" to start step 01.' }
-    ]);
-  };
-
-  const handleManualCommand = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isTypingOutput) return;
-    const raw = inputVal.trim();
-    if (!raw) return;
-
-    soundManager.playReturnKey();
-    const result = resolveCommand(raw);
-
-    if (result.type === 'clear') {
-      stopTypingAnimation();
-      setLogs([{ type: 'system', text: 'Terminal screen cleared.' }]);
-      setInputVal('');
-      return;
-    }
-
-    setInputVal('');
-    appendCommandWithAmbientTyping(raw, result.text, result.type, () => {
-      if (result.celebrate) {
-        soundManager.playCelebrationChime();
-      }
-    });
+    setLogs([{ id: nextLogId(), type: 'system', text: 'Classroom OS [v12.0.26] — type "help" for commands' }]);
+    manualInputRef.current?.focus();
   };
 
   const handleManualInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -341,170 +413,98 @@ export const Section3Terminal: React.FC<Section3Props> = ({
     }
   };
 
-  const activeStep = content.steps[currentStepIndex];
+  const completedCount = completedCommands.length;
   const stepStatus: StepStatus = guidedDone
     ? 'completed'
-    : currentStepIndex > 0 || isTypingOutput
+    : completedCount > 0 || isTypingOutput
     ? 'in_progress'
     : 'not_started';
 
   const nextUnlocked = isCompleted || guidedDone;
 
   return (
-    <section className="w-full min-h-screen py-24 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#0A0F15] via-[#0D131A] to-[#0A0F15]">
-      <div className="max-w-4xl w-full mx-auto">
-        <div className="text-center space-y-3 mb-8">
-          <StaggerItem order={1} className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-mono uppercase tracking-widest text-[#4ade80] bg-[#141D28] px-3 py-1 rounded-full border border-[#4ade80]/30 inline-block">
-              💻 {content.badge}
-            </span>
-            <StepStatusBadge
-              status={stepStatus}
-              labels={statusLabels}
-              detail={`${currentStepIndex}/${content.steps.length}`}
-            />
-          </StaggerItem>
-          <StaggerItem order={2}>
-            <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#F2EDE3]">
-              {content.title}
-            </h2>
-          </StaggerItem>
-          <StaggerItem order={3}>
-            <p className="text-sm font-mono text-[#4ade80]/80">{content.subtitle}</p>
-          </StaggerItem>
-        </div>
-
-        {/* Mode Switcher */}
+    <section className="w-full min-h-screen pt-[72px] pb-24 sm:pt-24 sm:pb-24 px-3 sm:px-6 lg:px-8 flex flex-col justify-start sm:justify-center bg-gradient-to-b from-[#0A0F15] via-[#0D131A] to-[#0A0F15] overflow-x-hidden">
+      <div className="max-w-4xl w-full mx-auto min-w-0">
+        {/* Authentic Command-Line Terminal Container */}
         <div
-          className={`flex flex-wrap items-center justify-between mb-4 gap-2 transition-all duration-400 ${
-            revealStep >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+          className={`bg-[#0E1520] border border-[#4ade80]/35 rounded-2xl shadow-[0_24px_60px_-15px_rgba(0,0,0,0.85)] overflow-hidden font-mono text-[13px] sm:text-sm flex flex-col w-full min-w-0 ${
+            revealStep >= 1 ? 'opacity-100 animate-terminalBootFrame' : 'opacity-0 translate-y-2'
           }`}
         >
-          <span className="text-xs font-mono text-[#F2EDE3]/70">
-            {isManualMode
-              ? 'Mode: Manual Terminal'
-              : `Mode: ${content.guidedTitle} (${currentStepIndex} / ${content.steps.length})`}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.playTypingClick();
-              setIsManualMode(!isManualMode);
-            }}
-            className="min-h-[40px] text-xs font-mono text-[#4ade80] bg-[#1a2436] px-3.5 py-2 rounded-lg border border-[#4ade80]/30 hover:bg-[#1a2436]/80 active:scale-[0.98] transition-all"
-          >
-            {isManualMode ? content.guidedToggleBtn : content.manualToggleBtn}
-          </button>
-        </div>
-
-        {/* Guided Control Card (shows ONLY the current command; transitions cleanly between steps) */}
-        {!isManualMode && !guidedDone && activeStep && (
-          <div
-            key={activeStep.stepNum}
-            className={`bg-[#161f30] border-2 border-[#4ade80]/50 rounded-2xl p-6 mb-6 shadow-xl space-y-4 transition-all duration-300 ${
-              revealStep >= 2 ? 'opacity-100 animate-chapterTurn' : 'opacity-0 translate-y-2'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-mono text-[#4ade80] bg-[#0d131a] px-3 py-1 rounded-full border border-[#4ade80]/30">
-                Step {activeStep.stepNum} / 0{content.steps.length}
-              </span>
-              <div className="flex items-center gap-2">
-                {justCompletedCmd && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-400/35 animate-fadeIn">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{justCompletedCmd} OK</span>
-                  </span>
-                )}
-                <span className="text-xs font-mono text-[#F2EDE3]/70 bg-[#0d131a]/75 px-2.5 py-1 rounded-lg border border-[#4ade80]/20">
-                  <code className="text-[#4ade80]">$ {activeStep.command}</code>
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="font-serif font-bold text-xl text-[#F2EDE3]">{activeStep.title}</h3>
-              <p className="text-sm text-[#F2EDE3]/80 font-sans mt-1">{activeStep.desc}</p>
-            </div>
-
-            {isTypingOutput ? (
-              <div className="min-h-[52px] w-full py-3.5 rounded-xl bg-[#0d131a] border border-[#4ade80]/40 text-[#4ade80] font-mono text-sm flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{content.runningBtn}</span>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleRunNext}
-                className="min-h-[52px] w-full py-3.5 rounded-xl bg-[#4ade80] text-[#0d131a] font-bold text-base hover:bg-[#3bc770] transition-all flex items-center justify-center gap-2 shadow-lg active:scale-[0.98]"
-              >
-                <Play className="w-5 h-5 fill-[#0d131a]" />
-                <span>
-                  {content.runNextBtn}: {activeStep.command}
-                </span>
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Replay & Process Complete bar when guided terminal is complete */}
-        {!isManualMode && guidedDone && (
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3 animate-fadeIn">
-            <span className="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-400/30 px-3 py-1.5 rounded-lg">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>PROCESS COMPLETE · {content.steps.length}/{content.steps.length} COMMANDS</span>
-            </span>
-            <button
-              type="button"
-              onClick={handleReplayJourney}
-              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#161f30] border border-[#4ade80]/35 text-[#4ade80] font-mono text-xs hover:border-[#4ade80] active:scale-[0.98] transition-all"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{content.replayBtn}</span>
-            </button>
-          </div>
-        )}
-
-        {/* Terminal Display (chassis entrance -> header reveal -> boot hairline -> dynamic expansion) */}
-        <div
-          className={`bg-[#111823] border border-[#4ade80]/30 rounded-2xl shadow-2xl overflow-hidden font-mono text-xs sm:text-sm flex flex-col transition-all duration-500 ${
-            logs.length > 2 ? 'h-[360px] sm:h-[380px]' : 'h-[290px] sm:h-[310px]'
-          } ${
-            revealStep >= 1 ? 'opacity-100 animate-terminalBootFrame' : 'opacity-0 translate-y-3'
-          }`}
-        >
-          <div
-            className={`bg-[#1a2436] px-4 py-3 border-b border-[#4ade80]/20 flex items-center justify-between gap-2 transition-opacity duration-400 ${
-              revealStep >= 2 ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-3 h-3 rounded-full bg-rose-500/80 shrink-0" />
-              <div className="w-3 h-3 rounded-full bg-amber-500/80 shrink-0" />
-              <div className="w-3 h-3 rounded-full bg-emerald-500/80 shrink-0" />
-              <span className="ml-2 text-xs text-[#4ade80] flex items-center gap-1.5 truncate">
+          {/* Terminal Window Bar */}
+          <div className="bg-[#162030] px-3 sm:px-4 py-2.5 border-b border-[#4ade80]/20 flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <div className="hidden sm:block w-2.5 h-2.5 rounded-full bg-rose-500/80 shrink-0" />
+              <div className="hidden sm:block w-2.5 h-2.5 rounded-full bg-amber-500/80 shrink-0" />
+              <div className="hidden sm:block w-2.5 h-2.5 rounded-full bg-emerald-500/80 shrink-0" />
+              <span className="text-[11px] sm:text-xs text-[#4ade80] flex items-center gap-1.5 truncate min-w-0">
                 <TerminalIcon className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">root@classroom-os:~$</span>
+                <span className="truncate">classroom.exe</span>
               </span>
               <span
-                className={`hidden sm:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded border ${
-                  isTypingOutput
-                    ? 'text-amber-300 border-amber-400/35 bg-amber-500/10'
+                role="status"
+                aria-live="polite"
+                className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded border shrink-0 ${
+                  executionBanner.state === 'running'
+                    ? 'text-amber-300 border-amber-400/40 bg-amber-500/15'
+                    : executionBanner.state === 'success'
+                    ? 'text-emerald-300 border-emerald-400/40 bg-emerald-500/15'
+                    : executionBanner.state === 'error'
+                    ? 'text-rose-300 border-rose-400/40 bg-rose-500/15'
                     : bootPhase === 'booting'
-                    ? 'text-[#38bdf8] border-[#38bdf8]/35 bg-[#38bdf8]/10'
+                    ? 'text-[#38bdf8] border-[#38bdf8]/40 bg-[#38bdf8]/10'
                     : 'text-[#4ade80] border-[#4ade80]/35 bg-[#4ade80]/10'
                 }`}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                <span>{isTypingOutput ? 'EXEC' : bootPhase === 'booting' ? 'BOOT' : 'READY'}</span>
+                {executionBanner.state === 'running' ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : executionBanner.state === 'success' ? (
+                  <CheckCircle2 className="w-3 h-3" />
+                ) : (
+                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                )}
+                <span>
+                  {executionBanner.state === 'running'
+                    ? 'RUNNING'
+                    : executionBanner.state === 'success'
+                    ? 'COMMAND EXECUTED'
+                    : executionBanner.state === 'error'
+                    ? 'UNKNOWN COMMAND'
+                    : bootPhase === 'booting'
+                    ? 'BOOT'
+                    : 'READY'}
+                </span>
               </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="hidden md:block">
+                <StepStatusBadge
+                  status={stepStatus}
+                  labels={statusLabels}
+                  detail={`${completedCount}/${content.steps.length}`}
+                />
+              </div>
+              <span className="md:hidden text-[10px] font-bold text-[#4ade80]/90 bg-[#0d141e] border border-[#4ade80]/25 px-2 py-1 rounded">
+                {completedCount}/{content.steps.length}
+              </span>
+
+              {guidedDone && (
+                <button
+                  type="button"
+                  onClick={handleReplayJourney}
+                  className="min-h-[34px] text-xs text-[#4ade80] hover:bg-[#0d141e]/80 flex items-center gap-1 px-2 py-1 rounded bg-[#0d141e] border border-[#4ade80]/25"
+                  title={content.replayBtn}
+                  aria-label={content.replayBtn}
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={handleToggleTerminalAudio}
-                className="text-xs text-[#F2EDE3]/70 hover:text-[#4ade80] flex items-center gap-1 px-2 py-1 rounded bg-[#111823]"
+                className="min-h-[34px] text-xs text-[#F2EDE3]/75 hover:text-[#4ade80] flex items-center gap-1 px-2 py-1 rounded bg-[#0d141e] border border-white/5"
                 title={isMuted ? 'Enable typing audio' : 'Mute typing audio'}
                 aria-label={isMuted ? 'Enable typing audio' : 'Mute typing audio'}
               >
@@ -521,84 +521,146 @@ export const Section3Terminal: React.FC<Section3Props> = ({
                 onClick={() => {
                   stopTypingAnimation();
                   soundManager.playTypingClick();
-                  setLogs([{ type: 'system', text: 'Terminal screen cleared.' }]);
+                  setExecutionBanner({ state: 'idle' });
+                  setLogs([
+                    {
+                      id: nextLogId(),
+                      type: 'system',
+                      text: 'Terminal cleared. Type "help" for commands.'
+                    }
+                  ]);
                 }}
-                className="text-xs text-[#F2EDE3]/60 hover:text-[#4ade80] flex items-center gap-1 px-2 py-1 rounded bg-[#111823]"
+                className="min-h-[34px] text-xs text-[#F2EDE3]/70 hover:text-[#4ade80] flex items-center gap-1 px-2 py-1 rounded bg-[#0d141e] border border-white/5"
+                aria-label="Clear terminal output"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Clear</span>
+                <span className="hidden sm:inline">Clear</span>
               </button>
             </div>
           </div>
 
-          {/* Subtle Boot & Execution Progress Hairline */}
-          <div className="h-[2px] w-full bg-[#0d131a]" aria-hidden="true">
+          {/* Progress Hairline */}
+          <div className="h-[2px] w-full bg-[#090e16]" aria-hidden="true">
             <div
-              className="h-full bg-[#4ade80]/80 transition-all duration-500"
+              className="h-full bg-[#4ade80]/80 transition-all duration-300"
               style={{
                 width:
                   bootPhase === 'booting'
-                    ? '35%'
-                    : `${Math.max(15, Math.round((currentStepIndex / content.steps.length) * 100))}%`
+                    ? '25%'
+                    : `${Math.max(12, Math.round((completedCount / content.steps.length) * 100))}%`
               }}
             />
           </div>
 
-          <div
-            ref={terminalScrollRef}
-            className="flex-1 p-5 overflow-y-auto space-y-3 text-[#4ade80] font-mono"
+          {/* Command-Line Input & Run Command Button */}
+          <form
+            onSubmit={handleRunCommand}
+            className="bg-[#121b29] px-3 sm:px-4 py-2.5 sm:py-3 border-b border-[#4ade80]/20 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0"
           >
-            {logs.map((log, idx) => (
-              <div key={idx} className="leading-relaxed whitespace-pre-wrap break-words animate-fadeIn">
-                {log.type === 'system' && <span className="text-amber-300/85"># {log.text}</span>}
-                {log.type === 'input' && <span className="text-[#F2EDE3] font-semibold">{log.text}</span>}
-                {log.type === 'output' && (
-                  <span className="text-[#4ade80]">
-                    {log.text}
-                    {isTypingOutput && idx === logs.length - 1 && (
-                      <span className="inline-block w-2 h-3.5 ml-1 align-middle bg-[#4ade80] animate-pulse" />
-                    )}
-                  </span>
-                )}
-                {log.type === 'error' && <span className="text-rose-400">{log.text}</span>}
-              </div>
-            ))}
-            {!isTypingOutput && !isManualMode && (
-              <div className="text-xs text-[#4ade80]/60 flex items-center gap-1 pt-1" aria-hidden="true">
-                <span>&gt;</span>
-                <span className="inline-block w-2 h-3.5 bg-[#4ade80]/70 animate-pulse" />
-              </div>
-            )}
-          </div>
-
-          {/* Manual Input Form (only visible in manual mode) */}
-          {isManualMode && (
-            <form
-              onSubmit={handleManualCommand}
-              className="bg-[#1a2436] p-4 border-t border-[#4ade80]/20 flex items-center gap-3 focus-within:ring-1 focus-within:ring-[#4ade80]/70"
-            >
-              <span className="text-[#4ade80] font-bold">&gt;</span>
+            <div className="flex-1 flex items-center gap-2 bg-[#0a1018] border border-[#4ade80]/30 rounded-lg px-3 py-1 focus-within:border-[#4ade80] focus-within:ring-1 focus-within:ring-[#4ade80]/50 min-w-0">
+              <span className="text-[#4ade80] font-bold shrink-0 text-xs sm:text-sm select-none">
+                guest@classroom:~$
+              </span>
               <input
+                ref={manualInputRef}
                 type="text"
                 value={inputVal}
                 onChange={(e) => setInputVal(e.target.value)}
                 onKeyDown={handleManualInputKeyDown}
-                placeholder={content.manualPlaceholder}
-                className="flex-1 bg-transparent text-[#F2EDE3] font-mono text-sm focus:outline-none min-w-0"
+                placeholder="help"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="Terminal command input"
+                className="flex-1 bg-transparent text-[#F2EDE3] placeholder:text-[#4ade80]/35 font-mono text-base sm:text-sm min-h-[38px] focus:outline-none min-w-0"
               />
-              <button
-                type="submit"
-                disabled={isTypingOutput}
-                className="px-4 py-2 rounded-lg bg-[#4ade80]/20 text-[#4ade80] hover:bg-[#4ade80]/30 disabled:opacity-50 text-xs flex items-center gap-1 border border-[#4ade80]/40 transition-colors shrink-0"
-              >
-                <span>Execute</span>
-                <CornerDownLeft className="w-3.5 h-3.5" />
-              </button>
-            </form>
-          )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isTypingOutput || !inputVal.trim()}
+              className="min-h-[44px] w-full sm:w-auto sm:min-w-[146px] px-4 py-2 rounded-lg bg-[#4ade80] text-[#091119] font-bold hover:bg-[#3bc770] disabled:bg-[#0d141e] disabled:text-[#4ade80]/55 disabled:border-[#4ade80]/30 disabled:cursor-not-allowed text-xs sm:text-sm flex items-center justify-center gap-2 border border-transparent transition-colors shrink-0 active:scale-[0.98]"
+            >
+              {isTypingOutput ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>RUNNING</span>
+                </>
+              ) : (
+                <>
+                  <span>Run Command</span>
+                  <CornerDownLeft className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Scrollable CLI Output Log */}
+          <div
+            ref={terminalScrollRef}
+            className="h-[clamp(270px,54dvh,430px)] sm:h-[420px] p-3.5 sm:p-5 overflow-y-auto overscroll-contain space-y-3.5 font-mono min-w-0 bg-[#0a1018]"
+          >
+            {logs.map((log, idx) =>
+              log.type === 'system' ? (
+                <div
+                  key={log.id}
+                  className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words text-[#38bdf8]/85"
+                >
+                  # {log.text}
+                </div>
+              ) : (
+                <div key={log.id} className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs sm:text-sm text-[#F2EDE3] font-semibold break-all">
+                      <span className="text-[#4ade80] mr-2">guest@classroom:~$</span>
+                      <span>{log.command}</span>
+                    </div>
+                    {log.status === 'running' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-400/30 px-2 py-0.5 rounded shrink-0">
+                        <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                        <span>RUNNING</span>
+                      </span>
+                    )}
+                    {log.status === 'success' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-400/30 px-2 py-0.5 rounded shrink-0">
+                        <CheckCircle2 className="w-2.5 h-2.5" />
+                        <span>COMMAND EXECUTED</span>
+                      </span>
+                    )}
+                    {log.status === 'error' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-300 bg-rose-500/10 border border-rose-400/30 px-2 py-0.5 rounded shrink-0">
+                        <span>UNKNOWN COMMAND</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div
+                    className={`pl-3 py-1 leading-relaxed whitespace-pre-wrap break-words border-l-2 text-xs sm:text-sm ${
+                      log.variant === 'error'
+                        ? 'border-rose-400/75 text-rose-200'
+                        : 'border-[#4ade80]/65 text-[#86efac]'
+                    }`}
+                  >
+                    {log.text}
+                    {isTypingOutput && idx === logs.length - 1 && (
+                      <span className="inline-block w-2 h-3.5 ml-1 align-middle bg-[#4ade80] animate-pulse" />
+                    )}
+                  </div>
+                </div>
+              )
+            )}
+
+            {/* Idle Terminal Prompt */}
+            {!isTypingOutput && (
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm pt-1">
+                <span className="text-[#4ade80] font-bold shrink-0">guest@classroom:~$</span>
+                <span className="inline-block w-2 h-4 bg-[#4ade80]/80 animate-pulse shrink-0" aria-hidden="true" />
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Next section button hidden until all guided commands complete */}
+        {/* Next section button hidden until all 5 classroom commands complete */}
         <CompletionContinueBlock
           isCompleted={nextUnlocked}
           completionMessage={content.completedMsg}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X, Globe, Sparkles, Volume2, VolumeX, Lock, Check, Gift } from 'lucide-react';
 import { soundManager } from '../utils/sound';
+import { MusicStatusIndicator } from './MusicStatusIndicator';
 
 interface NavbarProps {
   currentSection: number;
@@ -29,9 +30,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(() => soundManager.getMuted());
+  const [volume, setVolume] = useState(() => soundManager.getVolume());
 
   useEffect(() => {
-    return soundManager.subscribe(setIsMuted);
+    const unsubMute = soundManager.subscribe(setIsMuted);
+    const unsubVol = soundManager.subscribeVolume(setVolume);
+    return () => {
+      unsubMute();
+      unsubVol();
+    };
   }, []);
 
   const handleToggleAudio = () => {
@@ -39,6 +46,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (!muted) {
       soundManager.playCelebrationChime();
     }
+  };
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    soundManager.unlockFromUserGesture();
+    soundManager.setVolume(Number.parseFloat(e.target.value));
   };
 
   const progressPercent = Math.round(((currentSection + 1) / sectionsList.length) * 100);
@@ -119,15 +131,32 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={handleToggleAudio}
-            aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
-            title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#D6B98C] hover:bg-[#F2EDE3]/5 active:scale-95 transition-all"
-          >
-            {isMuted ? <VolumeX className="w-4 h-4 opacity-65" /> : <Volume2 className="w-4 h-4" />}
-          </button>
+          <MusicStatusIndicator compact className="hidden md:inline-flex" />
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleToggleAudio}
+              aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
+              title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[#D6B98C] hover:bg-[#F2EDE3]/5 active:scale-95 transition-all"
+            >
+              {isMuted ? <VolumeX className="w-4 h-4 opacity-65" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+            <div className="hidden sm:flex items-center pr-1.5">
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={isMuted ? 0 : volume}
+                onChange={handleVolumeChange}
+                aria-label="Audio volume"
+                title={`Volume: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
+                className="w-16 lg:w-20 h-1.5 accent-[#D6B98C] cursor-pointer rounded-full bg-[#F2EDE3]/20"
+              />
+            </div>
+          </div>
 
           <button
             type="button"
@@ -216,6 +245,30 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             </div>
           )}
+          <div className="pt-2 mt-2 border-t border-[#B8A9CC]/15 px-3 py-2 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-mono text-[#D6B98C] flex items-center gap-2 shrink-0">
+                {isMuted ? <VolumeX className="w-4 h-4 opacity-70" /> : <Volume2 className="w-4 h-4" />}
+                <span>Volume</span>
+              </span>
+              <MusicStatusIndicator compact />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={isMuted ? 0 : volume}
+                onChange={handleVolumeChange}
+                aria-label="Mobile audio volume"
+                className="flex-1 h-2 accent-[#D6B98C] cursor-pointer rounded-full bg-[#F2EDE3]/20"
+              />
+              <span className="text-xs font-mono text-[#F2EDE3]/70 w-9 text-right">
+                {Math.round((isMuted ? 0 : volume) * 100)}%
+              </span>
+            </div>
+          </div>
         </div>
       )}
     </header>

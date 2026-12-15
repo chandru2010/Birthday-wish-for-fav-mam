@@ -1,36 +1,112 @@
-// Web Audio API sound generator for subtle typing audio, chimes, and gentle birthday ambient melodies
+// Unified Web Audio SFX & BGM Manager
+
+import { BgmEngine, BgmPlaybackStatus, SceneOptions } from '../audio/bgmEngine';
+import { BgmTrackId } from '../audio/bgmTracks';
 
 type MuteListener = (muted: boolean) => void;
+type VolumeListener = (volume: number) => void;
 type AmbientListener = (playing: boolean) => void;
+type BgmStatusListener = (status: BgmPlaybackStatus) => void;
+
+const MUTE_STORAGE_KEY = 'beyond_syllabus_mute';
+const VOLUME_STORAGE_KEY = 'beyond_syllabus_volume';
 
 class SoundManager {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
-  private ambientPlaying: boolean = false;
+  private volume: number = 0.7;
   private muteListeners: Set<MuteListener> = new Set();
+  private volumeListeners: Set<VolumeListener> = new Set();
   private ambientListeners: Set<AmbientListener> = new Set();
+  private bgmStatusListeners: Set<BgmStatusListener> = new Set();
   private melodyTimeouts: number[] = [];
-  private ambientLoopTimer: number | null = null;
   private melodySessionId: number = 0;
+  private bgm: BgmEngine = new BgmEngine();
 
   constructor() {
     if (typeof window !== 'undefined') {
-      const savedMute = localStorage.getItem('beyond_syllabus_mute');
-      this.isMuted = savedMute === 'true';
+      try {
+        const savedMute = localStorage.getItem(MUTE_STORAGE_KEY);
+        this.isMuted = savedMute === 'true';
+
+        const savedVol = localStorage.getItem(VOLUME_STORAGE_KEY);
+        if (savedVol !== null) {
+          const parsed = Number.parseFloat(savedVol);
+          if (Number.isFinite(parsed)) {
+            this.volume = Math.max(0, Math.min(1, parsed));
+          }
+        }
+      } catch (err) {
+        console.warn('[Audio] Failed to read audio preferences from localStorage:', err);
+      }
+
+      console.info('[Audio] Preferences loaded:', {
+        muted: this.isMuted,
+        volume: this.volume
+      });
     }
+
+    this.bgm.syncPreferences(this.isMuted, this.volume);
+    this.bgm.subscribe(() => {
+      this.notifyAmbient();
+      this.notifyBgmStatus();
+    });
   }
 
   private getOrCreateContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
+
+    if (this.ctx && this.ctx.state === 'closed') {
+      console.warn('[Audio] Existing AudioContext was closed; recreating context.');
+      this.ctx = null;
+    }
+
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        console.info('[Audio] AudioContext created, initial state:', this.ctx.state);
+      } else {
+        console.warn('[Audio] Web Audio API is not supported in this browser.');
       }
     }
+
+    if (this.ctx) {
+      this.bgm.bindContext(this.ctx);
+    }
     return this.ctx;
+  }
+
+  public isAudioContextRunning(): boolean {
+    return this.ctx?.state === 'running';
+  }
+
+  public getAudioContextState(): AudioContextState | 'uninitialized' {
+    return this.ctx?.state ?? 'uninitialized';
+  }
+
+  // Synchronous gesture unlock for mobile Safari/Chrome & desktop autoplay policies
+  public unlockFromUserGesture() {
+    try {
+      const ctx = this.getOrCreateContext();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        console.info('[Audio] Calling AudioContext.resume() after user interaction');
+        ctx
+          .resume()
+          .then(() => {
+            console.info('[Audio] AudioContext resumed, state:', ctx.state);
+          })
+          .catch((err) => {
+            console.warn('[Audio] AudioContext.resume() failed:', err);
+          });
+      }
+      this.bgm.markUserInteracted(ctx);
+    } catch (err) {
+      console.warn('[Audio] unlockFromUserGesture failed:', err);
+    }
   }
 
   // Must be called from a direct user gesture to reliably unlock/resume Web Audio
@@ -40,19 +116,23 @@ class SoundManager {
       const ctx = this.getOrCreateContext();
       if (!ctx) return false;
       if (ctx.state === 'suspended') {
+        console.info('[Audio] Awaiting AudioContext.resume() after user interaction');
         await Promise.race([
           ctx.resume(),
           new Promise<void>((resolve) => window.setTimeout(resolve, 250))
         ]);
+        console.info('[Audio] AudioContext state after resume attempt:', ctx.state);
       }
+      this.bgm.markUserInteracted(ctx);
       return ctx.state === 'running';
-    } catch {
+    } catch (err) {
+      console.warn('[Audio] ensureAudioReady failed:', err);
       return false;
     }
   }
 
-  // Prepares AudioContext during earlier genuine user clicks without playing music
   public async prepareAudio(): Promise<boolean> {
+    this.unlockFromUserGesture();
     return this.ensureAudioReady();
   }
 
@@ -63,6 +143,13 @@ class SoundManager {
     };
   }
 
+  public subscribeVolume(listener: VolumeListener): () => void {
+    this.volumeListeners.add(listener);
+    return () => {
+      this.volumeListeners.delete(listener);
+    };
+  }
+
   public subscribeAmbient(listener: AmbientListener): () => void {
     this.ambientListeners.add(listener);
     return () => {
@@ -70,19 +157,45 @@ class SoundManager {
     };
   }
 
+  public subscribeBgmStatus(listener: BgmStatusListener): () => void {
+    this.bgmStatusListeners.add(listener);
+    return () => {
+      this.bgmStatusListeners.delete(listener);
+    };
+  }
+
   private notifyAmbient() {
-    this.ambientListeners.forEach((cb) => cb(this.ambientPlaying));
+    const active = this.isAmbientPlaying();
+    this.ambientListeners.forEach((cb) => cb(active));
+  }
+
+  private notifyBgmStatus() {
+    const status = this.getBgmStatus();
+    this.bgmStatusListeners.forEach((cb) => cb(status));
+  }
+
+  public getBgmStatus(): BgmPlaybackStatus {
+    return this.bgm.getPlaybackStatus();
   }
 
   public toggleMute(): boolean {
     this.isMuted = !this.isMuted;
     if (this.isMuted) {
       this.stopMelody();
+    } else {
+      this.unlockFromUserGesture();
     }
     if (typeof window !== 'undefined') {
-      localStorage.setItem('beyond_syllabus_mute', String(this.isMuted));
+      try {
+        localStorage.setItem(MUTE_STORAGE_KEY, String(this.isMuted));
+      } catch {
+        // Ignore storage quota errors
+      }
     }
+    this.bgm.syncPreferences(this.isMuted, this.volume);
     this.muteListeners.forEach((cb) => cb(this.isMuted));
+    this.notifyAmbient();
+    this.notifyBgmStatus();
     return this.isMuted;
   }
 
@@ -95,8 +208,62 @@ class SoundManager {
     return this.isMuted;
   }
 
+  public getVolume(): number {
+    return this.volume;
+  }
+
+  public setVolume(nextVolume: number) {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(nextVolume) ? nextVolume : 0.7));
+    this.volume = clamped;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+    this.bgm.syncPreferences(this.isMuted, this.volume);
+    this.volumeListeners.forEach((cb) => cb(this.volume));
+    this.notifyBgmStatus();
+  }
+
+  private getSfxScale(): number {
+    if (this.isMuted || this.volume <= 0) return 0;
+    return 0.25 + this.volume * 0.75;
+  }
+
+  // Scene-based BGM controls
+  public startBirthdayBgm(fromBeginning = false) {
+    this.unlockFromUserGesture();
+    this.bgm.startBirthdayBgm({ fromBeginning });
+  }
+
+  public isBgmPlaying(trackId: BgmTrackId = 'celebration'): boolean {
+    return this.bgm.isPlayingTrack(trackId);
+  }
+
+  public setBgmScene(trackId: BgmTrackId, options: SceneOptions = {}) {
+    this.bgm.setScene(trackId, options);
+  }
+
+  public resetBgmProgression() {
+    this.bgm.resetSessionProgression();
+  }
+
   public isAmbientPlaying(): boolean {
-    return this.ambientPlaying;
+    return this.bgm.isCelebrationEnabled();
+  }
+
+  public async toggleAmbientBirthdayLoop(): Promise<{ playing: boolean; failed: boolean }> {
+    this.unlockFromUserGesture();
+    if (this.isMuted) {
+      this.toggleMute();
+    }
+    const nextEnabled = !this.bgm.isCelebrationEnabled();
+    const result = await this.bgm.setCelebrationLoopEnabledAsync(nextEnabled);
+    this.notifyAmbient();
+    this.notifyBgmStatus();
+    return result;
   }
 
   private clearScheduledNotes() {
@@ -107,19 +274,17 @@ class SoundManager {
   public stopMelody() {
     this.melodySessionId += 1;
     this.clearScheduledNotes();
-    if (this.ambientLoopTimer !== null) {
-      window.clearTimeout(this.ambientLoopTimer);
-      this.ambientLoopTimer = null;
-    }
-    if (this.ambientPlaying) {
-      this.ambientPlaying = false;
-      this.notifyAmbient();
-    }
   }
 
-  // Soft tactile keystroke for UI clicks (only if already unlocked or triggered on gesture)
+  public dispose() {
+    this.stopMelody();
+    this.bgm.dispose();
+  }
+
+  // Soft tactile keystroke for UI clicks
   public playTypingClick() {
-    if (this.isMuted) return;
+    const scale = this.getSfxScale();
+    if (scale <= 0) return;
     try {
       const ctx = this.getOrCreateContext();
       if (!ctx) return;
@@ -139,7 +304,7 @@ class SoundManager {
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(1400, now);
 
-      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.setValueAtTime(0.035 * scale, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
 
       osc.connect(filter);
@@ -155,7 +320,8 @@ class SoundManager {
 
   // Ultra-subtle ambient typewriter tick for streaming terminal output & manual keystrokes
   public playAmbientTypeTick(isSpace = false) {
-    if (this.isMuted) return;
+    const scale = this.getSfxScale();
+    if (scale <= 0) return;
     try {
       const ctx = this.getOrCreateContext();
       if (!ctx || ctx.state !== 'running') return;
@@ -174,7 +340,7 @@ class SoundManager {
       filter.frequency.setValueAtTime(isSpace ? 500 : 1200, now);
       filter.Q.setValueAtTime(1.5, now);
 
-      gain.gain.setValueAtTime(isSpace ? 0.025 : 0.018, now);
+      gain.gain.setValueAtTime((isSpace ? 0.025 : 0.018) * scale, now);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
 
       osc.connect(filter);
@@ -189,7 +355,8 @@ class SoundManager {
   }
 
   public playReturnKey() {
-    if (this.isMuted) return;
+    const scale = this.getSfxScale();
+    if (scale <= 0) return;
     try {
       const ctx = this.getOrCreateContext();
       if (!ctx) return;
@@ -205,7 +372,7 @@ class SoundManager {
       osc.frequency.setValueAtTime(240, now);
       osc.frequency.exponentialRampToValueAtTime(95, now + 0.065);
 
-      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.setValueAtTime(0.055 * scale, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
 
       osc.connect(gain);
@@ -219,7 +386,8 @@ class SoundManager {
   }
 
   public playTerminalError() {
-    if (this.isMuted) return;
+    const scale = this.getSfxScale();
+    if (scale <= 0) return;
     try {
       const ctx = this.getOrCreateContext();
       if (!ctx || ctx.state !== 'running') return;
@@ -232,7 +400,7 @@ class SoundManager {
       osc.frequency.setValueAtTime(220, now);
       osc.frequency.setValueAtTime(175, now + 0.08);
 
-      gain.gain.setValueAtTime(0.04, now);
+      gain.gain.setValueAtTime(0.04 * scale, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
 
       osc.connect(gain);
@@ -247,6 +415,10 @@ class SoundManager {
 
   // Schedules a warm music-box note using Web Audio's accurate clock (offsetSec from ctx.currentTime)
   private scheduleBellNote(ctx: AudioContext, freq: number, offsetSec: number, duration = 0.7, volume = 0.06) {
+    const scale = this.getSfxScale();
+    if (scale <= 0) return;
+    const scaledVol = volume * scale;
+
     const startTime = ctx.currentTime + offsetSec;
     const osc = ctx.createOscillator();
     const harmonic = ctx.createOscillator();
@@ -259,11 +431,11 @@ class SoundManager {
     harmonic.type = 'triangle';
     harmonic.frequency.setValueAtTime(freq * 2, startTime);
 
-    harmonicGain.gain.setValueAtTime(volume * 0.22, startTime);
+    harmonicGain.gain.setValueAtTime(scaledVol * 0.22, startTime);
     harmonicGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.65);
 
     gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + 0.025);
+    gain.gain.linearRampToValueAtTime(scaledVol, startTime + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
     osc.connect(gain);
@@ -278,7 +450,7 @@ class SoundManager {
   }
 
   public async playCelebrationChime(): Promise<boolean> {
-    if (this.isMuted) return false;
+    if (this.isMuted || this.volume <= 0) return false;
     const ready = await this.ensureAudioReady();
     if (!ready || !this.ctx) return false;
 
@@ -294,98 +466,33 @@ class SoundManager {
     }
   }
 
-  private scheduleMelodyNotes(ctx: AudioContext, sessionId: number, volume: number): number {
-    const melody: { freq: number; delayMs: number; dur: number }[] = [
-      { freq: 392.0, delayMs: 0, dur: 0.4 },     // G4
-      { freq: 392.0, delayMs: 300, dur: 0.3 },   // G4
-      { freq: 440.0, delayMs: 560, dur: 0.6 },   // A4
-      { freq: 392.0, delayMs: 1040, dur: 0.6 },  // G4
-      { freq: 523.25, delayMs: 1520, dur: 0.6 }, // C5
-      { freq: 493.88, delayMs: 2020, dur: 1.0 }, // B4
+  // Original sparkling F-major arpeggio flourish for the gift box celebration (harmonizes with 'opening' BGM)
+  public async playCelebrationFanfare(): Promise<boolean> {
+    if (this.isMuted || this.volume <= 0) return false;
+    const ready = await this.ensureAudioReady();
+    if (!ready || !this.ctx) return false;
 
-      { freq: 392.0, delayMs: 2800, dur: 0.4 },  // G4
-      { freq: 392.0, delayMs: 3100, dur: 0.3 },  // G4
-      { freq: 440.0, delayMs: 3360, dur: 0.6 },  // A4
-      { freq: 392.0, delayMs: 3840, dur: 0.6 },  // G4
-      { freq: 587.33, delayMs: 4320, dur: 0.6 }, // D5
-      { freq: 523.25, delayMs: 4820, dur: 1.15 } // C5
+    this.stopMelody();
+    const sessionId = this.melodySessionId;
+    const notes = [
+      { freq: 349.23, delayMs: 0, dur: 0.6 },   // F4
+      { freq: 440.0, delayMs: 110, dur: 0.6 },  // A4
+      { freq: 523.25, delayMs: 220, dur: 0.65 }, // C5
+      { freq: 698.46, delayMs: 340, dur: 0.75 }, // F5
+      { freq: 880.0, delayMs: 470, dur: 0.9 },   // A5
+      { freq: 1046.5, delayMs: 620, dur: 1.2 }   // C6
     ];
 
-    this.clearScheduledNotes();
-    melody.forEach(({ freq, delayMs, dur }) => {
+    notes.forEach(({ freq, delayMs, dur }) => {
       const id = window.setTimeout(() => {
-        if (this.melodySessionId === sessionId && !this.isMuted && ctx.state === 'running') {
-          this.scheduleBellNote(ctx, freq, 0.01, dur, volume);
+        if (this.melodySessionId === sessionId && !this.isMuted && this.ctx?.state === 'running') {
+          this.scheduleBellNote(this.ctx, freq, 0.01, dur, 0.058);
         }
       }, delayMs);
       this.melodyTimeouts.push(id);
     });
 
-    return 6000;
-  }
-
-  // Gentle music-box Happy Birthday melody; guarantees single non-overlapping instance
-  public async playBirthdayMelody(
-    volume = 0.065
-  ): Promise<{ started: boolean; reason?: 'muted' | 'blocked'; durationMs: number }> {
-    if (this.isMuted) {
-      return { started: false, reason: 'muted', durationMs: 0 };
-    }
-
-    const ready = await this.ensureAudioReady();
-    if (!ready || !this.ctx || this.ctx.state !== 'running') {
-      return { started: false, reason: 'blocked', durationMs: 0 };
-    }
-
-    // Stop any previous tune or ambient loop so audio never overlaps
-    this.stopMelody();
-    const sessionId = this.melodySessionId;
-
-    try {
-      const durationMs = this.scheduleMelodyNotes(this.ctx, sessionId, volume);
-      return { started: true, durationMs };
-    } catch {
-      return { started: false, reason: 'blocked', durationMs: 0 };
-    }
-  }
-
-  // Soft looping background birthday melody for the celebration screen (cancels one-shot tune cleanly)
-  public async startAmbientBirthdayLoop(): Promise<boolean> {
-    if (this.isMuted) return false;
-    const ready = await this.ensureAudioReady();
-    if (!ready || !this.ctx || this.ctx.state !== 'running') return false;
-
-    this.stopMelody();
-    const sessionId = this.melodySessionId;
-    this.ambientPlaying = true;
-    this.notifyAmbient();
-
-    const runCycle = () => {
-      if (!this.ambientPlaying || this.isMuted || this.melodySessionId !== sessionId || !this.ctx) {
-        return;
-      }
-      if (this.ctx.state !== 'running') {
-        this.stopMelody();
-        return;
-      }
-      this.scheduleMelodyNotes(this.ctx, sessionId, 0.038);
-      this.ambientLoopTimer = window.setTimeout(runCycle, 7600);
-    };
-
-    runCycle();
     return true;
-  }
-
-  public async toggleAmbientBirthdayLoop(): Promise<{ playing: boolean; failed: boolean }> {
-    if (this.ambientPlaying) {
-      this.stopMelody();
-      return { playing: false, failed: false };
-    }
-    if (this.isMuted) {
-      this.toggleMute();
-    }
-    const ok = await this.startAmbientBirthdayLoop();
-    return { playing: ok, failed: !ok };
   }
 }
 

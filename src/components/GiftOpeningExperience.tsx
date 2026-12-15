@@ -3,6 +3,7 @@ import { Volume2, VolumeX, RotateCcw, ChevronRight, Sparkles } from 'lucide-reac
 import { ConfettiBurstSignal, ConfettiCanvas } from './ConfettiCanvas';
 import { soundManager } from '../utils/sound';
 import { GiftBoxScene, RibbonPhase, LidPhase, CardPhase, ShakePhase } from './GiftBoxScene';
+import { MusicStatusIndicator } from './MusicStatusIndicator';
 
 export interface GiftOpeningExperienceProps {
   onComplete: () => void;
@@ -23,6 +24,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   const [cakeStep, setCakeStep] = useState(0);
   const [isCelebrated, setIsCelebrated] = useState(false);
   const [isMuted, setIsMuted] = useState(() => soundManager.getMuted());
+  const [volume, setVolume] = useState(() => soundManager.getVolume());
   const [locked, setLocked] = useState(false);
   const [confettiBurst, setConfettiBurst] = useState<ConfettiBurstSignal>({ id: 0, size: 'small' });
   const [reduced, setReduced] = useState(() =>
@@ -36,12 +38,14 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
 
   useEffect(() => {
     const unsubscribe = soundManager.subscribe(setIsMuted);
+    const unsubVolume = soundManager.subscribeVolume(setVolume);
     const mq = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const handleMq = (event: MediaQueryListEvent) => setReduced(event.matches);
     mq?.addEventListener('change', handleMq);
 
     return () => {
       unsubscribe();
+      unsubVolume();
       mq?.removeEventListener('change', handleMq);
       timer.current.forEach(window.clearTimeout);
       soundManager.stopMelody();
@@ -69,7 +73,8 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   const handleGiftClick = useCallback(() => {
     if (stage !== 0 || locked) return;
     const seqId = sequenceIdRef.current;
-    soundManager.prepareAudio();
+    soundManager.startBirthdayBgm(true);
+    void soundManager.prepareAudio();
     soundManager.playTypingClick();
     setLocked(true);
     setStage(1);
@@ -165,7 +170,6 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
     setIsCelebrated(true);
     setCakeStep((prev) => Math.max(prev, 4));
     triggerConfettiBurst('large');
-    if (!soundManager.getMuted()) void soundManager.playBirthdayMelody(0.06);
     later(seqId, () => setStage(6), 1100);
   };
 
@@ -183,6 +187,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
     timer.current = [];
     burstIdRef.current = 0;
     soundManager.stopMelody();
+    soundManager.resetBgmProgression();
     setStage(0);
     setRibbonPhase('wrapped');
     setLidPhase('closed');
@@ -202,6 +207,11 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
       void soundManager.prepareAudio();
       soundManager.playTypingClick();
     }
+  };
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    soundManager.unlockFromUserGesture();
+    soundManager.setVolume(Number.parseFloat(e.target.value));
   };
 
   const headline =
@@ -231,18 +241,32 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_48%,rgba(223,184,115,0.19),transparent_58%)]"
       />
-      <header className="relative z-20 w-full max-w-5xl mx-auto px-4 pt-4 flex items-center justify-between">
-        <span className="text-xs sm:text-sm font-serif tracking-wide text-[#DFB873]/90">Beyond the Syllabus</span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-label={isMuted ? 'Enable birthday sound' : 'Mute birthday sound'}
-            className="min-h-11 min-w-11 px-3 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 text-[#F4DFAF] flex items-center justify-center gap-2 text-xs transition-colors"
-          >
-            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            <span className="hidden sm:inline">{isMuted ? 'Sound Off' : 'Sound On'}</span>
-          </button>
+      <header className="relative z-20 w-full max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs sm:text-sm font-serif tracking-wide text-[#DFB873]/90 truncate">Beyond the Syllabus</span>
+        <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <MusicStatusIndicator compact />
+          <div className="min-h-11 px-2.5 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-label={isMuted ? 'Enable birthday sound' : 'Mute birthday sound'}
+              className="min-h-9 min-w-8 text-[#F4DFAF] flex items-center justify-center gap-1.5 text-xs transition-colors"
+            >
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              <span className="hidden sm:inline">{isMuted ? 'Sound Off' : 'Sound On'}</span>
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={isMuted ? 0 : volume}
+              onChange={handleVolumeChange}
+              aria-label="Birthday audio volume"
+              title={`Volume: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
+              className="w-14 sm:w-20 h-1.5 accent-[#DFB873] cursor-pointer rounded-full bg-[#FAF4E6]/20"
+            />
+          </div>
           {stage > 0 && (
             <button
               type="button"

@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { TranslationContent } from '../data/birthdayData';
 import { soundManager } from '../utils/sound';
+import { BgmPlaybackStatus } from '../audio/bgmEngine';
+import { MusicStatusIndicator } from './MusicStatusIndicator';
 import { ConfettiCanvas } from './ConfettiCanvas';
 import { BirthdayCakeSVG } from './BirthdayCakeSVG';
 import { useAnimationSequence } from '../animation';
@@ -60,9 +62,14 @@ export const Section7Celebration: React.FC<Section7Props> = ({
   onRestart
 }) => {
   const [isMuted, setIsMuted] = useState(() => soundManager.getMuted());
+  const [volume, setVolume] = useState(() => soundManager.getVolume());
   const [isAmbientPlaying, setIsAmbientPlaying] = useState(() => soundManager.isAmbientPlaying());
+  const [bgmStatus, setBgmStatus] = useState<BgmPlaybackStatus>(() => soundManager.getBgmStatus());
   const [confettiActive, setConfettiActive] = useState(false);
-  const [melodyState, setMelodyState] = useState<'idle' | 'playing' | 'blocked'>('idle');
+  const [melodyState, setMelodyState] = useState<'idle' | 'playing' | 'blocked'>(() => {
+    const initial = soundManager.getBgmStatus();
+    return initial === 'playing' ? 'playing' : initial === 'unavailable' ? 'blocked' : 'idle';
+  });
 
   const celebratedOnMountRef = useRef(hasCelebrated);
   const onCelebrationStartedRef = useRef(onCelebrationStarted);
@@ -100,16 +107,29 @@ export const Section7Celebration: React.FC<Section7Props> = ({
         setMelodyState('idle');
       }
     });
+    const unsubVol = soundManager.subscribeVolume(setVolume);
     const unsubAmbient = soundManager.subscribeAmbient((playing) => {
       setIsAmbientPlaying(playing);
-      if (playing) {
+      if (!playing) {
         clearStatusTimer();
+        setMelodyState('idle');
+      }
+    });
+    const unsubBgmStatus = soundManager.subscribeBgmStatus((status) => {
+      setBgmStatus(status);
+      if (status === 'playing') {
+        setMelodyState('playing');
+      } else if (status === 'unavailable') {
+        setMelodyState('blocked');
+      } else {
         setMelodyState('idle');
       }
     });
     return () => {
       unsubMute();
+      unsubVol();
       unsubAmbient();
+      unsubBgmStatus();
     };
   }, []);
 
@@ -119,25 +139,24 @@ export const Section7Celebration: React.FC<Section7Props> = ({
       return;
     }
 
-    const triggerMelodyAndConfetti = async () => {
+    const triggerMelodyAndConfetti = () => {
       if (!mountedRef.current) return;
       celebratedOnMountRef.current = true;
       onCelebrationStartedRef.current();
       setConfettiActive(true);
 
-      const result = await soundManager.playBirthdayMelody();
-      if (!mountedRef.current) return;
+      const status = soundManager.getBgmStatus();
+      setBgmStatus(status);
 
-      if (result.started) {
+      if (soundManager.getMuted()) {
+        setMelodyState('idle');
+        return;
+      }
+
+      if (status === 'playing' || soundManager.isAmbientPlaying()) {
         hasPlayedMelodyRef.current = true;
         setMelodyState('playing');
-        clearStatusTimer();
-        statusTimerRef.current = window.setTimeout(() => {
-          if (mountedRef.current) {
-            setMelodyState('idle');
-          }
-        }, result.durationMs);
-      } else if (result.reason === 'blocked') {
+      } else if (status === 'unavailable') {
         setMelodyState('blocked');
       } else {
         setMelodyState('idle');
@@ -157,7 +176,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
         onEnter: () => {
           void triggerMelodyAndConfetti();
         }
-      }, // 6. Confetti choreography + birthday melody
+      }, // 6. Confetti choreography + celebration BGM drop
       { phase: 'revealing', step: 6, delayMs: 300 }, // 7. Final dedication & audio controls
       { phase: 'completed', step: 7, delayMs: 1450 } // 8. Celebration complete & Restart ready
     ]);
@@ -171,20 +190,12 @@ export const Section7Celebration: React.FC<Section7Props> = ({
       return;
     }
 
-    if (!hasPlayedMelodyRef.current && !soundManager.isAmbientPlaying()) {
-      const result = await soundManager.playBirthdayMelody();
-      if (result.started) {
-        hasPlayedMelodyRef.current = true;
-        setMelodyState('playing');
-        clearStatusTimer();
-        statusTimerRef.current = window.setTimeout(() => {
-          if (mountedRef.current) setMelodyState('idle');
-        }, result.durationMs);
-      } else if (result.reason === 'blocked') {
-        setMelodyState('blocked');
-      }
+    const ready = await soundManager.ensureAudioReady();
+    if (ready) {
+      hasPlayedMelodyRef.current = true;
+      setMelodyState(soundManager.isAmbientPlaying() ? 'playing' : 'idle');
     } else {
-      await soundManager.playCelebrationChime();
+      setMelodyState('blocked');
     }
   };
 
@@ -195,8 +206,15 @@ export const Section7Celebration: React.FC<Section7Props> = ({
     } else if (playing) {
       hasPlayedMelodyRef.current = true;
       clearStatusTimer();
+      setMelodyState('playing');
+    } else {
       setMelodyState('idle');
     }
+  };
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    soundManager.unlockFromUserGesture();
+    soundManager.setVolume(Number.parseFloat(e.target.value));
   };
 
   const atmosphereReady = prefersReducedMotion || step >= 0;
@@ -394,26 +412,47 @@ export const Section7Celebration: React.FC<Section7Props> = ({
               <Radio className="w-4 h-4" />
               <span>{isAmbientPlaying ? content.ambientOnLabel : content.ambientOffLabel}</span>
             </button>
+
+            <label className="min-h-[44px] inline-flex items-center gap-2.5 px-4 py-2 rounded-xl border border-[#B8A9CC]/30 bg-[#1a263d] text-xs font-mono text-[#D6B98C]">
+              <span>Vol</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={isMuted ? 0 : volume}
+                onChange={handleVolumeChange}
+                aria-label="Celebration audio volume"
+                className="w-20 sm:w-24 h-1.5 accent-[#D6B98C] cursor-pointer rounded-full bg-[#F2EDE3]/20"
+              />
+              <span className="w-8 text-right text-[#F2EDE3]/75">
+                {Math.round((isMuted ? 0 : volume) * 100)}%
+              </span>
+            </label>
           </div>
 
-          {melodyState === 'playing' && !isMuted && !isAmbientPlaying && (
-            <p
-              role="status"
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-[#D6B98C]/90 animate-fadeIn"
-            >
-              <Music className="w-3.5 h-3.5" />
-              <span>{content.melodyStatusMsg}</span>
-            </p>
-          )}
+          <div className="flex flex-col items-center gap-2">
+            <MusicStatusIndicator />
 
-          {melodyState === 'blocked' && !isMuted && (
-            <p
-              role="status"
-              className="text-xs font-mono text-[#B8A9CC]/90 max-w-md mx-auto animate-fadeIn"
-            >
-              {content.audioBlockedMsg}
-            </p>
-          )}
+            {(melodyState === 'playing' || bgmStatus === 'playing') && !isMuted && (
+              <p
+                role="status"
+                className="inline-flex items-center gap-1.5 text-xs font-mono text-[#D6B98C]/90 animate-fadeIn"
+              >
+                <Music className="w-3.5 h-3.5" />
+                <span>{content.melodyStatusMsg}</span>
+              </p>
+            )}
+
+            {(melodyState === 'blocked' || bgmStatus === 'unavailable') && !isMuted && (
+              <p
+                role="status"
+                className="text-xs font-mono text-[#B8A9CC]/90 max-w-md mx-auto animate-fadeIn"
+              >
+                {content.audioBlockedMsg}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Step 7: Reveal Restart Experience after celebration settles */}

@@ -12,6 +12,7 @@ import { birthdayData } from './data/birthdayData';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { soundManager } from './utils/sound';
 import { MotionStage, getPrefersReducedMotion } from './animation';
+import { MusicStatusIndicator } from './components/MusicStatusIndicator';
 
 const INITIAL_COMPLETED = [false, false, false, false, false, false, false];
 
@@ -41,13 +42,33 @@ export default function App() {
   }, [language]);
 
   useEffect(() => {
+    const handleFirstGesture = () => {
+      soundManager.unlockFromUserGesture();
+      if (soundManager.isAudioContextRunning()) {
+        window.removeEventListener('pointerdown', handleFirstGesture, true);
+        window.removeEventListener('click', handleFirstGesture, true);
+        window.removeEventListener('touchend', handleFirstGesture, true);
+        window.removeEventListener('keydown', handleFirstGesture, true);
+      }
+    };
+
+    window.addEventListener('pointerdown', handleFirstGesture, { capture: true, passive: true });
+    window.addEventListener('click', handleFirstGesture, { capture: true, passive: true });
+    window.addEventListener('touchend', handleFirstGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { capture: true, passive: true });
+
     return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture, true);
+      window.removeEventListener('click', handleFirstGesture, true);
+      window.removeEventListener('touchend', handleFirstGesture, true);
+      window.removeEventListener('keydown', handleFirstGesture, true);
       if (langTimerRef.current !== null) {
         window.clearTimeout(langTimerRef.current);
       }
       if (navTimerRef.current !== null) {
         window.clearTimeout(navTimerRef.current);
       }
+      soundManager.dispose();
     };
   }, []);
 
@@ -144,6 +165,7 @@ export default function App() {
       navTimerRef.current = null;
     }
     soundManager.stopMelody();
+    soundManager.resetBgmProgression();
     setIsSectionTransitioning(false);
     setGiftSessionKey((prev) => prev + 1);
     setShowGiftExperience(true);
@@ -156,6 +178,7 @@ export default function App() {
       navTimerRef.current = null;
     }
     soundManager.stopMelody();
+    soundManager.resetBgmProgression();
     setCompletedSections(INITIAL_COMPLETED);
     setMaxUnlockedSection(0);
     setHasCelebratedFinal(false);
@@ -198,7 +221,7 @@ export default function App() {
         key={sessionKey}
         className={`flex-1 bg-[#182333] transition-opacity duration-150 ${
           isLangSwapping ? 'opacity-65' : isSectionTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        } ${showFooterNav ? 'pb-16' : ''}`}
+        } ${showFooterNav ? 'pb-24 sm:pb-20' : ''}`}
       >
         <MotionStage
           stageKey={currentSection}
@@ -279,9 +302,10 @@ export default function App() {
               <span>{d.nav.prevBtn}</span>
             </button>
 
-            <div className="text-xs font-mono text-[#D6B98C] truncate text-center">
-              <span className="sm:hidden">0{currentSection + 1} / 07</span>
-              <span className="hidden sm:inline">
+            <div className="text-xs font-mono text-[#D6B98C] truncate text-center flex items-center justify-center gap-2 min-w-0">
+              <span className="sm:hidden shrink-0">0{currentSection + 1} / 07</span>
+              <MusicStatusIndicator compact className="md:hidden" />
+              <span className="hidden sm:inline truncate">
                 0{currentSection + 1} / 07 — {d.nav.sections[currentSection]}
               </span>
             </div>
@@ -304,6 +328,12 @@ export default function App() {
             )}
           </div>
         </footer>
+      )}
+
+      {currentSection === 0 && (
+        <div className="md:hidden fixed bottom-3 right-3 z-30">
+          <MusicStatusIndicator compact />
+        </div>
       )}
     </div>
   );
