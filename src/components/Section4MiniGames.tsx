@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { TranslationContent } from '../data/birthdayData';
 import { BirthdayCakeSVG } from './BirthdayCakeSVG';
+import { ConfettiBurstSignal, ConfettiCanvas } from './ConfettiCanvas';
 import { soundManager } from '../utils/sound';
 import { CompletionContinueBlock, StepStatus, StepStatusBadge } from './StepProgressionUI';
 import {
@@ -205,6 +206,13 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     isCompleted ? content.quizTab.questions.length : 0
   );
   const [quizSubmitted, setQuizSubmitted] = useState(isCompleted);
+  const [confettiBurst, setConfettiBurst] = useState<ConfettiBurstSignal>({ id: 0, size: 'large' });
+
+  const confettiBurstIdRef = useRef(0);
+  const triggerGameConfetti = useCallback((size: 'small' | 'large' = 'large') => {
+    confettiBurstIdRef.current += 1;
+    setConfettiBurst({ id: confettiBurstIdRef.current, size });
+  }, []);
   const quizScoreTimerRef = useRef<number | null>(null);
 
   const actionGuardRef = useRef(false);
@@ -309,6 +317,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
         setDecodedText(fullDecoded);
         setDoneGames((prev) => ({ ...prev, binary: true }));
         soundManager.playCelebrationChime();
+        triggerGameConfetti('large');
         return;
       }
 
@@ -340,6 +349,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
             setInspectedByteIdx(0);
             setDoneGames((prev) => ({ ...prev, binary: true }));
             soundManager.playCelebrationChime();
+            triggerGameConfetti('large');
             return;
           }
         }
@@ -368,6 +378,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
         setPythonSuccess(true);
         setDoneGames((prev) => ({ ...prev, python: true }));
         soundManager.playCelebrationChime();
+        triggerGameConfetti('large');
       } else {
         setPythonSuccess(false);
         soundManager.playTerminalError();
@@ -405,6 +416,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
         setCakeCreated(true);
         setDoneGames((prev) => ({ ...prev, cake: true }));
         soundManager.playCelebrationChime();
+        triggerGameConfetti('large');
         return;
       }
 
@@ -431,6 +443,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
         setCakeCreated(true);
         setDoneGames((prev) => ({ ...prev, cake: true }));
         soundManager.playCelebrationChime();
+        triggerGameConfetti('large');
       }, 1040);
 
       cakeTimersRef.current = [t1, t2, t3, t4];
@@ -471,6 +484,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
         setDoneGames((prev) => ({ ...prev, quiz: true }));
         onComplete();
         soundManager.playCelebrationChime();
+        triggerGameConfetti('large');
       }
     });
   };
@@ -610,6 +624,11 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
 
   return (
     <section className="relative w-full min-h-screen py-20 sm:py-24 px-3 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#060B14] via-[#0B1424] to-[#060B14] overflow-x-hidden">
+      <ConfettiCanvas
+        active={confettiBurst.id > 0}
+        burstSignal={confettiBurst}
+        className="z-40"
+      />
       {/* Subtle Futuristic CS Lab Grid & Glow Backdrop */}
       <div
         aria-hidden="true"
