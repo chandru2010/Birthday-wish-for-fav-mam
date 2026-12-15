@@ -165,11 +165,17 @@ export class BgmEngine {
 
       audio.addEventListener('ended', () => {
         this.isBuffering = false;
-        this.hasCompletedBirthdayPlayback = true;
-        this.playbackStatus = 'paused';
-        console.info('[BGM] Audio stopped or ended:', {
-          reason: 'completed',
-          durationSec: Number.isFinite(audio.duration) ? Number(audio.duration.toFixed(2)) : null
+        this.hasCompletedBirthdayPlayback = false;
+        if (!this.isMuted && this.volume > 0 && this.desiredTrackId === 'celebration' && this.celebrationLoopEnabled) {
+          audio.currentTime = 0;
+          void audio.play().catch(() => {});
+          this.playbackStatus = 'playing';
+        } else {
+          this.playbackStatus = 'paused';
+        }
+        console.info('[BGM] Audio ended / looping event:', {
+          currentTime: Number(audio.currentTime.toFixed(2)),
+          status: this.playbackStatus
         });
         this.notify();
       });
