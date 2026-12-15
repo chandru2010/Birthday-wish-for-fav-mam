@@ -126,9 +126,9 @@ export const Section2Card: React.FC<Section2Props> = ({
     : 0;
 
   return (
-    <section className="w-full min-h-screen py-24 px-4 sm:px-6 flex flex-col justify-center items-center bg-gradient-to-b from-[#1E182C] via-[#251E35] to-[#1A1527] overflow-x-hidden">
+    <section className="w-full min-h-dvh pt-16 sm:pt-20 pb-20 px-4 sm:px-6 flex flex-col justify-center items-center bg-gradient-to-b from-[#1E182C] via-[#251E35] to-[#1A1527] overflow-x-hidden">
       <div className="max-w-3xl w-full mx-auto flex flex-col items-center">
-        <div className="text-center space-y-3 mb-8">
+        <div className="text-center space-y-1.5 mb-3 sm:mb-4">
           <StaggerItem order={1} className="flex flex-wrap items-center justify-center gap-2">
             <span className="text-xs font-mono uppercase tracking-widest text-[#D6B98C] bg-[#2D2540] px-3 py-1 rounded-full border border-[#D6B98C]/35 inline-block">
               {content.badge}
@@ -136,12 +136,12 @@ export const Section2Card: React.FC<Section2Props> = ({
             <StepStatusBadge status={status} labels={statusLabels} />
           </StaggerItem>
           <StaggerItem order={2}>
-            <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#F2EDE3]">
+            <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#F2EDE3]">
               {content.title}
             </h2>
           </StaggerItem>
           <StaggerItem order={3}>
-            <p className="text-base text-[#B8A9CC] font-editorial italic">{content.subtitle}</p>
+            <p className="text-sm sm:text-base text-[#B8A9CC] font-editorial italic">{content.subtitle}</p>
           </StaggerItem>
         </div>
 
@@ -200,7 +200,7 @@ export const Section2Card: React.FC<Section2Props> = ({
                 >
                   {/* INTERIOR IVORY STATIONERY BASE (Always keeps natural readable layout height) */}
                   <div
-                    className={`bg-[#F7F1E5] text-[#221B33] border-2 border-[#C89D54] rounded-3xl p-7 sm:p-10 relative space-y-6 transition-all duration-500 ${
+                    className={`bg-[#F7F1E5] text-[#221B33] border-2 border-[#C89D54] rounded-3xl p-5 sm:p-7 relative space-y-4 transition-all duration-500 ${
                       isCoverOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.975] pointer-events-none'
                     }`}
                     aria-hidden={!isCoverOpen}
@@ -208,11 +208,11 @@ export const Section2Card: React.FC<Section2Props> = ({
               {/* Inner Paper Border Accent */}
               <div
                 aria-hidden="true"
-                className="absolute inset-3 rounded-2xl border border-[#C89D54]/30 pointer-events-none"
+                className="absolute inset-2.5 sm:inset-3 rounded-2xl border border-[#C89D54]/30 pointer-events-none"
               />
 
               {/* Header Row */}
-              <div className="relative z-10 flex items-center justify-between pb-4 border-b border-[#C89D54]/30 gap-3">
+              <div className="relative z-10 flex items-center justify-between pb-3 border-b border-[#C89D54]/30 gap-3">
                 <div
                   className={`flex items-center gap-2 text-[#8C6120] transition-all duration-400 ${
                     accentsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
@@ -237,7 +237,7 @@ export const Section2Card: React.FC<Section2Props> = ({
 
               {/* Step 4: Card Message */}
               <p
-                className={`relative z-10 text-base sm:text-lg font-editorial text-[#2A223D] leading-[1.78] transition-all duration-500 ${
+                className={`relative z-10 text-[15px] sm:text-lg font-editorial text-[#2A223D] leading-[1.68] transition-all duration-500 ${
                   messageVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
                 }`}
               >
@@ -246,7 +246,7 @@ export const Section2Card: React.FC<Section2Props> = ({
 
               {/* Step 5: Decorative Signature Accent */}
               <div
-                className={`relative z-10 pt-4 flex items-center justify-between border-t border-[#C89D54]/25 transition-all duration-400 ${
+                className={`relative z-10 pt-3 flex items-center justify-between border-t border-[#C89D54]/25 transition-all duration-400 ${
                   accentsVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
                 }`}
               >
@@ -290,7 +290,7 @@ export const Section2Card: React.FC<Section2Props> = ({
                   disabled={isBusy || isCoverOpen}
                   tabIndex={isCoverOpen ? -1 : 0}
                   onClick={handleOpenCard}
-                  className="w-full h-full backface-hidden cursor-pointer bg-gradient-to-b from-[#312845] to-[#261E37] border-2 border-[#D6B98C]/65 rounded-3xl p-8 sm:p-12 text-center hover:border-[#D6B98C] transition-colors duration-200 flex flex-col items-center justify-center space-y-5 group relative overflow-hidden"
+                  className="w-full h-full backface-hidden cursor-pointer bg-gradient-to-b from-[#312845] to-[#261E37] border-2 border-[#D6B98C]/65 rounded-3xl p-6 sm:p-9 text-center hover:border-[#D6B98C] transition-colors duration-200 flex flex-col items-center justify-center space-y-4 group relative overflow-hidden"
                 >
                   {/* Subtle pointer-reactive gold specular sheen when tilting */}
                   <div
@@ -318,11 +318,11 @@ export const Section2Card: React.FC<Section2Props> = ({
                   />
 
                   <div
-                    className={`relative z-10 w-20 h-20 mx-auto rounded-2xl bg-[#1C162A] border border-[#D6B98C]/50 flex items-center justify-center text-[#D6B98C] group-hover:scale-105 transition-all duration-500 shadow-inner ${
+                    className={`relative z-10 w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl bg-[#1C162A] border border-[#D6B98C]/50 flex items-center justify-center text-[#D6B98C] group-hover:scale-105 transition-all duration-500 shadow-inner ${
                       step >= 1 ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
                     }`}
                   >
-                    <Mail className="w-10 h-10" />
+                    <Mail className="w-8 h-8 sm:w-10 sm:h-10" />
                   </div>
 
                   <div

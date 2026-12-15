@@ -65,6 +65,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
   const [volume, setVolume] = useState(() => soundManager.getVolume());
   const [isAmbientPlaying, setIsAmbientPlaying] = useState(() => soundManager.isAmbientPlaying());
   const [bgmStatus, setBgmStatus] = useState<BgmPlaybackStatus>(() => soundManager.getBgmStatus());
+  const [bgmError, setBgmError] = useState<string | null>(() => soundManager.getBgmError());
   const [confettiActive, setConfettiActive] = useState(false);
   const [melodyState, setMelodyState] = useState<'idle' | 'playing' | 'blocked'>(() => {
     const initial = soundManager.getBgmStatus();
@@ -125,11 +126,13 @@ export const Section7Celebration: React.FC<Section7Props> = ({
         setMelodyState('idle');
       }
     });
+    const unsubBgmError = soundManager.subscribeBgmError(setBgmError);
     return () => {
       unsubMute();
       unsubVol();
       unsubAmbient();
       unsubBgmStatus();
+      unsubBgmError();
     };
   }, []);
 
@@ -190,12 +193,18 @@ export const Section7Celebration: React.FC<Section7Props> = ({
       return;
     }
 
+    if (!soundManager.isBgmPlaying('celebration')) {
+      soundManager.startBirthdayBgm(false);
+    }
     const ready = await soundManager.ensureAudioReady();
-    if (ready) {
+    const status = soundManager.getBgmStatus();
+    if (status === 'playing' || soundManager.isAmbientPlaying()) {
       hasPlayedMelodyRef.current = true;
-      setMelodyState(soundManager.isAmbientPlaying() ? 'playing' : 'idle');
-    } else {
+      setMelodyState('playing');
+    } else if (status === 'unavailable' || !ready) {
       setMelodyState('blocked');
+    } else {
+      setMelodyState('idle');
     }
   };
 
@@ -228,7 +237,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
 
   return (
     <section
-      className={`w-full min-h-screen py-24 px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center text-center relative overflow-hidden bg-gradient-to-b from-[#09101C] via-[#101C30] to-[#172642] transition-opacity duration-500 ${
+      className={`w-full min-h-dvh pt-14 sm:pt-16 pb-5 px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center text-center relative overflow-hidden bg-gradient-to-b from-[#09101C] via-[#101C30] to-[#172642] transition-opacity duration-500 ${
         atmosphereReady ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -304,7 +313,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
       {/* Step 5: Multi-burst confetti, gold dust & sparkles launch after message reveal */}
       <ConfettiCanvas active={confettiActive} variant="finale" />
 
-      <div className="space-y-7 relative z-30 max-w-2xl w-full mx-auto">
+      <div className="space-y-2.5 sm:space-y-3 relative z-30 max-w-2xl w-full mx-auto">
         {/* Step 1 & 2: Distinct Ceremonial Cake Entrance + Candle Ignition */}
         <div
           className={`flex justify-center transition-all duration-500 ${
@@ -319,16 +328,17 @@ export const Section7Celebration: React.FC<Section7Props> = ({
             flavorIndex={1}
             toppingIndex={0}
             candleIndex={2}
-            size="lg"
+            size="sm"
             lit={candlesLit}
             animateEntrance={false}
+            className="sm:w-44 sm:h-36"
           />
         </div>
 
         {/* Step 3: Birthday greeting & display title */}
-        <div className="space-y-3">
+        <div className="space-y-1.5">
           <span
-            className={`text-xs font-mono uppercase tracking-widest text-[#D6B98C] bg-[#1A263D] px-4 py-1.5 rounded-full border border-[#D6B98C]/45 inline-flex items-center gap-2 shadow-sm transition-all duration-400 ${
+            className={`text-xs font-mono uppercase tracking-widest text-[#D6B98C] bg-[#1A263D] px-3 py-0.5 rounded-full border border-[#D6B98C]/45 inline-flex items-center gap-2 shadow-sm transition-all duration-400 ${
               titleReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
             }`}
           >
@@ -336,7 +346,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
             <span>{content.greeting}</span>
           </span>
           <h1
-            className={`text-4xl sm:text-6xl font-serif font-bold text-[#F7F1E6] tracking-tight transition-all duration-500 ${
+            className={`text-2xl sm:text-4xl font-serif font-bold text-[#F7F1E6] tracking-tight transition-all duration-500 ${
               titleReady
                 ? prefersReducedMotion || celebratedOnMountRef.current
                   ? 'opacity-100'
@@ -345,7 +355,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
             }`}
           >
             {content.title}{' '}
-            <span aria-hidden="true" className="inline-block text-3xl sm:text-4xl align-middle">
+            <span aria-hidden="true" className="inline-block text-xl sm:text-3xl align-middle">
               🎉
             </span>
           </h1>
@@ -353,7 +363,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
 
         {/* Step 4 & 6: Message Card Unfolds, then Final Dedication Appears */}
         <div
-          className={`relative bg-[#152236]/95 border border-[#D6B98C]/40 rounded-3xl p-6 sm:p-9 shadow-[0_24px_60px_-14px_rgba(4,7,15,0.9)] space-y-5 transition-all duration-500 ${
+          className={`relative bg-[#152236]/95 border border-[#D6B98C]/40 rounded-3xl p-4 sm:p-5 shadow-[0_24px_60px_-14px_rgba(4,7,15,0.9)] space-y-2.5 transition-all duration-500 ${
             messageReady
               ? prefersReducedMotion || celebratedOnMountRef.current
                 ? 'opacity-100'
@@ -363,29 +373,29 @@ export const Section7Celebration: React.FC<Section7Props> = ({
         >
           <div
             aria-hidden="true"
-            className="absolute inset-2.5 rounded-2xl border border-[#D6B98C]/15 pointer-events-none"
+            className="absolute inset-2 rounded-2xl border border-[#D6B98C]/15 pointer-events-none"
           />
-          <Sparkles className="relative z-10 w-6 h-6 text-[#D6B98C] mx-auto" />
-          <p className="relative z-10 text-base sm:text-xl font-editorial italic text-[#F7F1E6]/95 leading-[1.8]">
+          <Sparkles className="relative z-10 w-4 h-4 text-[#D6B98C] mx-auto" />
+          <p className="relative z-10 text-sm sm:text-base font-editorial italic text-[#F7F1E6]/95 leading-[1.6]">
             "{content.message}"
           </p>
           <div
-            className={`relative z-10 pt-4 border-t border-[#D6B98C]/20 flex items-center justify-center gap-2 text-sm font-handwritten text-[#D6B98C] transition-all duration-500 ${
+            className={`relative z-10 pt-2 border-t border-[#D6B98C]/20 flex items-center justify-center gap-2 text-sm font-handwritten text-[#D6B98C] transition-all duration-500 ${
               dedicationReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
             }`}
           >
             <span aria-hidden="true">💛</span>
-            <span className="text-lg">{content.dedication}</span>
+            <span className="text-base sm:text-lg">{content.dedication}</span>
           </div>
         </div>
 
         {/* Step 6: Audio & Ambient Sound Preference Controls Reveal */}
         <div
-          className={`space-y-3 transition-all duration-500 ${
+          className={`space-y-2 transition-all duration-500 ${
             dedicationReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={handleToggleSound}
@@ -431,10 +441,10 @@ export const Section7Celebration: React.FC<Section7Props> = ({
             </label>
           </div>
 
-          <div className="flex flex-col items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <MusicStatusIndicator />
 
-            {(melodyState === 'playing' || bgmStatus === 'playing') && !isMuted && (
+            {bgmStatus === 'playing' && !isMuted && (
               <p
                 role="status"
                 className="inline-flex items-center gap-1.5 text-xs font-mono text-[#D6B98C]/90 animate-fadeIn"
@@ -444,12 +454,12 @@ export const Section7Celebration: React.FC<Section7Props> = ({
               </p>
             )}
 
-            {(melodyState === 'blocked' || bgmStatus === 'unavailable') && !isMuted && (
+            {(melodyState === 'blocked' || bgmStatus === 'unavailable' || Boolean(bgmError)) && !isMuted && (
               <p
                 role="status"
-                className="text-xs font-mono text-[#B8A9CC]/90 max-w-md mx-auto animate-fadeIn"
+                className="text-xs font-mono text-rose-200 max-w-md mx-auto animate-fadeIn"
               >
-                {content.audioBlockedMsg}
+                {bgmError || content.audioBlockedMsg}
               </p>
             )}
           </div>
@@ -457,11 +467,11 @@ export const Section7Celebration: React.FC<Section7Props> = ({
 
         {/* Step 7: Reveal Restart Experience after celebration settles */}
         {!celebrationReady ? (
-          <div className="pt-2 text-xs font-mono text-[#B8A9CC] animate-pulse">
+          <div className="pt-1 text-xs font-mono text-[#B8A9CC] animate-pulse">
             {content.celebratingStatus}
           </div>
         ) : (
-          <div className="pt-2 space-y-3 animate-fadeIn">
+          <div className="pt-1 space-y-2 animate-fadeIn">
             <div className="inline-flex items-center gap-2 text-xs font-mono text-emerald-300">
               <CheckCircle2 className="w-4 h-4" />
               <span>{content.celebrationDoneMsg}</span>
@@ -474,9 +484,9 @@ export const Section7Celebration: React.FC<Section7Props> = ({
                   soundManager.playTypingClick();
                   onRestart();
                 }}
-                className="min-h-[48px] inline-flex items-center gap-3 px-8 py-3.5 rounded-2xl bg-[#D6B98C] text-[#0b1320] font-bold text-base shadow-xl hover:bg-[#e2c79c] transition-all active:scale-[0.98]"
+                className="min-h-[44px] inline-flex items-center gap-2.5 px-7 py-2.5 rounded-2xl bg-[#D6B98C] text-[#0b1320] font-bold text-sm sm:text-base shadow-xl hover:bg-[#e2c79c] transition-all active:scale-[0.98]"
               >
-                <RotateCcw className="w-5 h-5" />
+                <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span>{content.restartBtn}</span>
               </button>
             </div>

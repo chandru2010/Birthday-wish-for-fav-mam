@@ -195,6 +195,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
     isCompleted ? 'lit' : 'idle'
   );
   const [cakeCreated, setCakeCreated] = useState(isCompleted);
+  const [cakeMobileParam, setCakeMobileParam] = useState<'flavor' | 'frosting' | 'topping' | 'candles'>('flavor');
   const cakeTimersRef = useRef<number[]>([]);
 
   // Quiz state
@@ -623,7 +624,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
   const pythonPatchedPreview = selectedPythonOption === 'a' || pythonSuccess;
 
   return (
-    <section className="relative w-full min-h-screen py-20 sm:py-24 px-3 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#060B14] via-[#0B1424] to-[#060B14] overflow-x-hidden">
+    <section className="relative w-full min-h-dvh pt-16 sm:pt-20 pb-20 px-3 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#060B14] via-[#0B1424] to-[#060B14] overflow-x-hidden">
       <ConfettiCanvas
         active={confettiBurst.id > 0}
         burstSignal={confettiBurst}
@@ -641,7 +642,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
 
       <div className="relative z-10 max-w-4xl w-full mx-auto min-w-0">
         {/* Section Heading */}
-        <div className="text-center space-y-2.5 mb-7">
+        <div className="text-center space-y-1.5 mb-4 sm:mb-5">
           <StaggerItem order={1} className="flex flex-wrap items-center justify-center gap-2">
             <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-300 bg-[#0c1626] px-3 py-1 rounded-md border border-cyan-400/35 shadow-[0_0_14px_rgba(34,211,238,0.12)] inline-flex items-center gap-1.5">
               <Cpu className="w-3.5 h-3.5" />
@@ -654,7 +655,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
             />
           </StaggerItem>
           <StaggerItem order={2}>
-            <h2 className="text-2xl sm:text-5xl font-serif font-bold text-[#F8FAFC] tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#F8FAFC] tracking-tight">
               {content.title}
             </h2>
           </StaggerItem>
@@ -664,11 +665,11 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
         </div>
 
         {/* Achievement Modules */}
-        <div className="max-w-4xl mx-auto w-full mb-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="max-w-4xl mx-auto w-full mb-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
           {achievementCards.map((ach, idx) => (
             <div
               key={ach.id}
-              className={`rounded-xl p-3.5 border transition-all duration-300 flex items-start gap-3 ${
+              className={`rounded-xl p-2.5 sm:p-3 border transition-all duration-300 flex items-center sm:items-start gap-2.5 ${
                 entranceStep >= 1 || prefersReducedMotion
                   ? 'translate-y-0'
                   : 'opacity-0 translate-y-2.5'
@@ -686,13 +687,13 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
               }
             >
               <div
-                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                   ach.unlocked
                     ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300'
                     : 'bg-[#070d17] border-slate-700/70 text-slate-400'
                 }`}
               >
-                {ach.unlocked ? ach.icon : <Lock className="w-4 h-4" />}
+                {ach.unlocked ? ach.icon : <Lock className="w-3.5 h-3.5" />}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
@@ -712,7 +713,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                 >
                   {ach.title}
                 </p>
-                <p className="text-[11px] font-sans text-slate-400 leading-snug mt-0.5">
+                <p className="text-[11px] font-sans text-slate-400 leading-snug hidden sm:block mt-0.5">
                   {ach.desc}
                 </p>
               </div>
@@ -722,7 +723,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
 
         {/* Lab Workspace Module Selector */}
         <div
-          className={`grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 bg-[#0a1321]/95 p-2 rounded-2xl border border-cyan-400/25 shadow-lg transition-all duration-400 ${
+          className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 mb-3.5 bg-[#0a1321]/95 p-1.5 rounded-2xl border border-cyan-400/25 shadow-lg transition-all duration-400 ${
             entranceStep >= 2 || prefersReducedMotion
               ? 'opacity-100 translate-y-0'
               : 'opacity-0 translate-y-2.5'
@@ -741,7 +742,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                   soundManager.playTypingClick();
                   switchTab(tab.id);
                 }}
-                className={`min-h-[48px] px-3 py-2 rounded-xl text-xs font-mono transition-all duration-200 flex items-center justify-between gap-1.5 border active:scale-[0.98] ${
+                className={`min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-mono transition-all duration-200 flex items-center justify-between gap-1.5 border active:scale-[0.98] ${
                   isActive
                     ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] border-cyan-300 font-bold shadow-[0_0_20px_rgba(34,211,238,0.28)]'
                     : unlocked
@@ -778,7 +779,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
           }`}
         >
           {/* Workbench Top Status Strip */}
-          <div className="bg-[#08101c] px-4 py-2 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
+          <div className="bg-[#08101c] px-4 py-1.5 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
               <span className="text-cyan-300 truncate">WORKBENCH // LAB_SESSION_12CS</span>
@@ -788,13 +789,13 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
             </span>
           </div>
 
-          <div className="p-4 sm:p-7">
+          <div className="p-3.5 sm:p-5">
             {/* ================= GAME 1: BINARY TERMINAL DECODER ================= */}
             {activeTab === 'binary' && (
               <MotionStage
                 stageKey="binary"
                 variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
-                className="space-y-5"
+                className="space-y-3.5"
               >
                 <GamePanelHeader
                   code="MODULE 01 // 8-BIT ASCII DECODER"
@@ -829,9 +830,9 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                     </span>
                   </div>
 
-                  <div className="p-3.5 sm:p-4 space-y-4">
+                  <div className="p-3 sm:p-3.5 space-y-2.5">
                     {/* Structured Byte Grid */}
-                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
                       {binaryGroups.map((byte, idx) => {
                         const isCurrent = isScanningBinary && idx === scanIndex;
                         const isDecodedByte = idx < scannedChars.length;
@@ -848,7 +849,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                             aria-label={`Byte ${idx + 1}: ${byte}${
                               isDecodedByte ? `, decoded ${scannedChars[idx]}` : ''
                             }`}
-                            className={`min-h-[58px] rounded-lg px-2 py-2 border text-center font-mono transition-all duration-200 ${
+                            className={`min-h-[48px] sm:min-h-[50px] rounded-lg px-1.5 sm:px-2 py-1.5 border text-center font-mono transition-all duration-200 ${
                               isCurrent
                                 ? 'bg-cyan-500/25 border-cyan-300 text-white scale-[1.03] ring-1 ring-cyan-400 shadow-[0_0_16px_rgba(34,211,238,0.28)]'
                                 : isDecodedByte && isInspected
@@ -1005,7 +1006,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
               <MotionStage
                 stageKey="python"
                 variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
-                className="space-y-5"
+                className="space-y-3.5"
               >
                 <GamePanelHeader
                   code="MODULE 02 // PYTHON IDE & SYNTAX LINTER"
@@ -1149,7 +1150,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                 </p>
 
                 {/* Selectable Code-Fix Options */}
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {content.pythonTab.options.map((opt) => {
                     const isSelected = selectedPythonOption === opt.id;
                     const showErrorState = pythonAttempted && !pythonSuccess && isSelected;
@@ -1162,7 +1163,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                           soundManager.playTypingClick();
                           setSelectedPythonOption(opt.id);
                         }}
-                        className={`min-h-[48px] w-full text-left p-3.5 rounded-xl text-xs sm:text-sm font-mono border transition-all flex items-center justify-between gap-2.5 active:scale-[0.99] ${
+                        className={`min-h-[44px] w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-mono border transition-all flex items-center justify-between gap-2.5 active:scale-[0.99] ${
                           pythonSuccess && opt.correct
                             ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400 font-bold'
                             : showErrorState
@@ -1242,7 +1243,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
               <MotionStage
                 stageKey="cake"
                 variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
-                className="space-y-5"
+                className="space-y-3.5"
               >
                 <GamePanelHeader
                   code="MODULE 03 // CAKE CONFIGURATION STUDIO"
@@ -1262,7 +1263,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                 />
 
                 {/* Split Studio Layout: Live Preview + Configuration Parameters */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
                   {/* LIVE PREVIEW PANEL */}
                   <div
                     className={`lg:col-span-5 rounded-xl border overflow-hidden transition-all duration-500 ${
@@ -1273,7 +1274,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                         : 'bg-[#070d16] border-cyan-400/25'
                     }`}
                   >
-                    <div className="bg-[#0e192a] px-3.5 py-2 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <div className="bg-[#0e192a] px-3 py-1.5 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
                       <span className="inline-flex items-center gap-1.5 text-cyan-300 font-semibold">
                         <Eye className="w-3.5 h-3.5" />
                         <span>LIVE PREVIEW</span>
@@ -1287,7 +1288,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                       </span>
                     </div>
 
-                    <div className="p-4 sm:p-5 text-center relative overflow-hidden">
+                    <div className="p-3 sm:p-4 text-center relative overflow-hidden">
                       <div
                         aria-hidden="true"
                         className={`absolute inset-0 pointer-events-none transition-opacity duration-500 bg-[radial-gradient(circle_at_center,_rgba(56,189,248,0.14)_0%,_rgba(167,139,250,0.06)_45%,_transparent_72%)] ${
@@ -1384,7 +1385,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
 
                   {/* CONFIGURATION CONTROLS PANEL */}
                   <div className="lg:col-span-7 bg-[#070d16] rounded-xl border border-cyan-400/25 overflow-hidden">
-                    <div className="bg-[#0e192a] px-3.5 py-2 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <div className="bg-[#0e192a] px-3 py-1.5 border-b border-cyan-400/15 flex items-center justify-between gap-2 text-[11px] font-mono">
                       <span className="inline-flex items-center gap-1.5 text-cyan-300 font-semibold">
                         <Sliders className="w-3.5 h-3.5" />
                         <span>CONFIGURATION</span>
@@ -1392,141 +1393,285 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                       <span className="text-slate-400">4 PARAMETERS</span>
                     </div>
 
-                    <div className="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5 font-sans text-xs">
-                      {/* Flavour */}
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] text-cyan-300 font-mono block font-bold uppercase tracking-wider">
-                          {content.cakeTab.flavorLabel}
-                        </span>
-                        {content.cakeTab.flavors.map((fl, i) => (
+                    {/* Mobile Parameter Tab Bar */}
+                    <div className="sm:hidden flex items-center bg-[#050b14] border-b border-cyan-400/20 p-1 gap-1 overflow-x-auto">
+                      {(['flavor', 'frosting', 'topping', 'candles'] as const).map((param) => {
+                        const active = cakeMobileParam === param;
+                        const labels = {
+                          flavor: content.cakeTab.flavorLabel,
+                          frosting: content.cakeTab.frostingLabel,
+                          topping: content.cakeTab.toppingLabel,
+                          candles: content.cakeTab.candleLabel,
+                        };
+                        return (
                           <button
-                            key={i}
+                            key={param}
                             type="button"
-                            disabled={isBuildingCake}
                             onClick={() => {
                               soundManager.playTypingClick();
-                              setSelectedFlavor(i);
-                              resetCakeSelectionState();
+                              setCakeMobileParam(param);
                             }}
-                            className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
-                              selectedFlavor === i
-                                ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] border-cyan-300 font-bold shadow-[0_0_12px_rgba(34,211,238,0.22)]'
-                                : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-cyan-400/55'
+                            className={`flex-1 min-h-[36px] px-2 py-1.5 rounded-lg text-[11px] font-mono font-bold whitespace-nowrap transition-all ${
+                              active
+                                ? 'bg-cyan-400 text-[#06111e] shadow'
+                                : 'bg-[#0d1726] text-slate-300 hover:text-white'
                             }`}
                           >
-                            <span
-                              aria-hidden="true"
-                              className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
-                              style={{ backgroundColor: flavorSwatches[i % flavorSwatches.length] }}
-                            />
-                            <span className="truncate">{fl}</span>
+                            {labels[param]}
                           </button>
-                        ))}
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop Full Grid vs Mobile Active Parameter View */}
+                    <div className="p-3 sm:p-3.5">
+                      {/* Mobile Active Parameter Only */}
+                      <div className="sm:hidden space-y-1.5 font-sans text-xs">
+                        {cakeMobileParam === 'flavor' && (
+                          <div className="space-y-1.5">
+                            <span className="text-[11px] text-cyan-300 font-mono block font-bold uppercase tracking-wider">
+                              {content.cakeTab.flavorLabel}
+                            </span>
+                            {content.cakeTab.flavors.map((fl, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                disabled={isBuildingCake}
+                                onClick={() => {
+                                  soundManager.playTypingClick();
+                                  setSelectedFlavor(i);
+                                  resetCakeSelectionState();
+                                }}
+                                className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                                  selectedFlavor === i
+                                    ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] border-cyan-300 font-bold shadow-[0_0_12px_rgba(34,211,238,0.22)]'
+                                    : 'bg-[#0d1726] text-slate-200 border-cyan-400/20'
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                                  style={{ backgroundColor: flavorSwatches[i % flavorSwatches.length] }}
+                                />
+                                <span className="truncate">{fl}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {cakeMobileParam === 'frosting' && (
+                          <div className="space-y-1.5">
+                            <span className="text-[11px] text-violet-300 font-mono block font-bold uppercase tracking-wider">
+                              {content.cakeTab.frostingLabel}
+                            </span>
+                            {content.cakeTab.frostings.map((fr, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                disabled={isBuildingCake}
+                                onClick={() => {
+                                  soundManager.playTypingClick();
+                                  setSelectedFrosting(i);
+                                  resetCakeSelectionState();
+                                }}
+                                className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                                  selectedFrosting === i
+                                    ? 'bg-gradient-to-r from-violet-400 to-indigo-400 text-[#070b18] border-violet-300 font-bold shadow-[0_0_12px_rgba(167,139,250,0.22)]'
+                                    : 'bg-[#0d1726] text-slate-200 border-cyan-400/20'
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                                  style={{ backgroundColor: frostingSwatches[i % frostingSwatches.length] }}
+                                />
+                                <span className="truncate">{fr}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {cakeMobileParam === 'topping' && (
+                          <div className="space-y-1.5">
+                            <span className="text-[11px] text-emerald-300 font-mono block font-bold uppercase tracking-wider">
+                              {content.cakeTab.toppingLabel}
+                            </span>
+                            {content.cakeTab.toppings.map((top, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                disabled={isBuildingCake}
+                                onClick={() => {
+                                  soundManager.playTypingClick();
+                                  setSelectedTopping(i);
+                                  resetCakeSelectionState();
+                                }}
+                                className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                                  selectedTopping === i
+                                    ? 'bg-gradient-to-r from-emerald-400 to-teal-400 text-[#051411] border-emerald-300 font-bold shadow-[0_0_12px_rgba(52,211,153,0.22)]'
+                                    : 'bg-[#0d1726] text-slate-200 border-cyan-400/20'
+                                }`}
+                              >
+                                <span className="w-5 h-5 rounded flex items-center justify-center shrink-0 bg-[#152236]">
+                                  {renderToppingMiniIcon(i)}
+                                </span>
+                                <span className="truncate">{top}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {cakeMobileParam === 'candles' && (
+                          <div className="space-y-1.5">
+                            <span className="text-[11px] text-amber-300 font-mono block font-bold uppercase tracking-wider">
+                              {content.cakeTab.candleLabel}
+                            </span>
+                            {content.cakeTab.candles.map((cand, i) => (
+                              <button
+                                key={i}
+                                type="button"
+                                disabled={isBuildingCake}
+                                onClick={() => {
+                                  soundManager.playTypingClick();
+                                  setSelectedCandle(i);
+                                  resetCakeSelectionState();
+                                }}
+                                className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2 ${
+                                  selectedCandle === i
+                                    ? 'bg-gradient-to-r from-amber-300 to-[#D6B98C] text-[#110d05] border-amber-200 font-bold shadow-[0_0_12px_rgba(251,191,36,0.22)]'
+                                    : 'bg-[#0d1726] text-slate-200 border-cyan-400/20'
+                                }`}
+                              >
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 flex items-center gap-0.5 bg-[#152236] text-amber-300">
+                                  <Flame className="w-2.5 h-2.5" />
+                                  <span>{candleCounts[i % candleCounts.length]}</span>
+                                </span>
+                                <span className="truncate">{cand}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
-                      {/* Frosting */}
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] text-violet-300 font-mono block font-bold uppercase tracking-wider">
-                          {content.cakeTab.frostingLabel}
-                        </span>
-                        {content.cakeTab.frostings.map((fr, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            disabled={isBuildingCake}
-                            onClick={() => {
-                              soundManager.playTypingClick();
-                              setSelectedFrosting(i);
-                              resetCakeSelectionState();
-                            }}
-                            className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
-                              selectedFrosting === i
-                                ? 'bg-gradient-to-r from-violet-400 to-indigo-400 text-[#070b18] border-violet-300 font-bold shadow-[0_0_12px_rgba(167,139,250,0.22)]'
-                                : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-violet-400/55'
-                            }`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
-                              style={{ backgroundColor: frostingSwatches[i % frostingSwatches.length] }}
-                            />
-                            <span className="truncate">{fr}</span>
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* Topping */}
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] text-emerald-300 font-mono block font-bold uppercase tracking-wider">
-                          {content.cakeTab.toppingLabel}
-                        </span>
-                        {content.cakeTab.toppings.map((top, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            disabled={isBuildingCake}
-                            onClick={() => {
-                              soundManager.playTypingClick();
-                              setSelectedTopping(i);
-                              resetCakeSelectionState();
-                            }}
-                            className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
-                              selectedTopping === i
-                                ? 'bg-gradient-to-r from-emerald-400 to-teal-400 text-[#051411] border-emerald-300 font-bold shadow-[0_0_12px_rgba(52,211,153,0.22)]'
-                                : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-emerald-400/55'
-                            }`}
-                          >
-                            <span
-                              className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${
-                                selectedTopping === i ? 'bg-[#051411]/15' : 'bg-[#152236]'
+                      {/* Desktop Full Grid */}
+                      <div className="hidden sm:grid grid-cols-2 gap-3 font-sans text-xs">
+                        {/* Flavour */}
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] text-cyan-300 font-mono block font-bold uppercase tracking-wider">
+                            {content.cakeTab.flavorLabel}
+                          </span>
+                          {content.cakeTab.flavors.map((fl, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              disabled={isBuildingCake}
+                              onClick={() => {
+                                soundManager.playTypingClick();
+                                setSelectedFlavor(i);
+                                resetCakeSelectionState();
+                              }}
+                              className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                                selectedFlavor === i
+                                  ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06111e] border-cyan-300 font-bold shadow-[0_0_12px_rgba(34,211,238,0.22)]'
+                                  : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-cyan-400/55'
                               }`}
                             >
-                              {renderToppingMiniIcon(i)}
-                            </span>
-                            <span className="truncate">{top}</span>
-                          </button>
-                        ))}
-                      </div>
+                              <span
+                                aria-hidden="true"
+                                className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                                style={{ backgroundColor: flavorSwatches[i % flavorSwatches.length] }}
+                              />
+                              <span className="truncate">{fl}</span>
+                            </button>
+                          ))}
+                        </div>
 
-                      {/* Candles */}
-                      <div className="space-y-1.5">
-                        <span className="text-[11px] text-amber-300 font-mono block font-bold uppercase tracking-wider">
-                          {content.cakeTab.candleLabel}
-                        </span>
-                        {content.cakeTab.candles.map((cand, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            disabled={isBuildingCake}
-                            onClick={() => {
-                              soundManager.playTypingClick();
-                              setSelectedCandle(i);
-                              resetCakeSelectionState();
-                            }}
-                            className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2 ${
-                              selectedCandle === i
-                                ? 'bg-gradient-to-r from-amber-300 to-[#D6B98C] text-[#110d05] border-amber-200 font-bold shadow-[0_0_12px_rgba(251,191,36,0.22)]'
-                                : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-amber-300/55'
-                            }`}
-                          >
-                            <span
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 flex items-center gap-0.5 ${
+                        {/* Frosting */}
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] text-violet-300 font-mono block font-bold uppercase tracking-wider">
+                            {content.cakeTab.frostingLabel}
+                          </span>
+                          {content.cakeTab.frostings.map((fr, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              disabled={isBuildingCake}
+                              onClick={() => {
+                                soundManager.playTypingClick();
+                                setSelectedFrosting(i);
+                                resetCakeSelectionState();
+                              }}
+                              className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                                selectedFrosting === i
+                                  ? 'bg-gradient-to-r from-violet-400 to-indigo-400 text-[#070b18] border-violet-300 font-bold shadow-[0_0_12px_rgba(167,139,250,0.22)]'
+                                  : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-violet-400/55'
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                                style={{ backgroundColor: frostingSwatches[i % frostingSwatches.length] }}
+                              />
+                              <span className="truncate">{fr}</span>
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Topping */}
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] text-emerald-300 font-mono block font-bold uppercase tracking-wider">
+                            {content.cakeTab.toppingLabel}
+                          </span>
+                          {content.cakeTab.toppings.map((top, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              disabled={isBuildingCake}
+                              onClick={() => {
+                                soundManager.playTypingClick();
+                                setSelectedTopping(i);
+                                resetCakeSelectionState();
+                              }}
+                              className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
+                                selectedTopping === i
+                                  ? 'bg-gradient-to-r from-emerald-400 to-teal-400 text-[#051411] border-emerald-300 font-bold shadow-[0_0_12px_rgba(52,211,153,0.22)]'
+                                  : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-emerald-400/55'
+                              }`}
+                            >
+                              <span className="w-5 h-5 rounded flex items-center justify-center shrink-0 bg-[#152236]">
+                                {renderToppingMiniIcon(i)}
+                              </span>
+                              <span className="truncate">{top}</span>
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Candles */}
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] text-amber-300 font-mono block font-bold uppercase tracking-wider">
+                            {content.cakeTab.candleLabel}
+                          </span>
+                          {content.cakeTab.candles.map((cand, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              disabled={isBuildingCake}
+                              onClick={() => {
+                                soundManager.playTypingClick();
+                                setSelectedCandle(i);
+                                resetCakeSelectionState();
+                              }}
+                              className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2 ${
                                 selectedCandle === i
-                                  ? 'bg-[#110d05]/15 text-[#110d05]'
-                                  : 'bg-[#152236] text-amber-300'
+                                  ? 'bg-gradient-to-r from-amber-300 to-[#D6B98C] text-[#110d05] border-amber-200 font-bold shadow-[0_0_12px_rgba(251,191,36,0.22)]'
+                                  : 'bg-[#0d1726] text-slate-200 border-cyan-400/20 hover:border-amber-300/55'
                               }`}
                             >
-                              <Flame className="w-2.5 h-2.5" />
-                              <span>{candleCounts[i % candleCounts.length]}</span>
-                            </span>
-                            <span
-                              aria-hidden="true"
-                              className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
-                              style={{ backgroundColor: candleSwatches[i % candleSwatches.length] }}
-                            />
-                            <span className="truncate">{cand}</span>
-                          </button>
-                        ))}
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 flex items-center gap-0.5 bg-[#152236] text-amber-300">
+                                <Flame className="w-2.5 h-2.5" />
+                                <span>{candleCounts[i % candleCounts.length]}</span>
+                              </span>
+                              <span className="truncate">{cand}</span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1535,14 +1680,22 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                 {cakeCreated ? (
                   <DepthReveal
                     variant="achievement"
-                    className="bg-gradient-to-br from-[#0d2233] to-[#0a1a28] border border-emerald-400/55 p-5 rounded-xl text-center space-y-3 shadow-[0_0_28px_rgba(16,185,129,0.16)]"
+                    className="bg-gradient-to-br from-[#0d2233] to-[#0a1a28] border border-emerald-400/55 p-5 rounded-xl text-center space-y-3 shadow-[0_0_28px_rgba(16,185,129,0.16)] animate-cakeSlideIn"
                   >
+                    <div className="flex justify-center my-2">
+                      <BirthdayCakeSVG
+                        flavorIndex={selectedFlavor}
+                        frostingIndex={selectedFrosting}
+                        toppingIndex={selectedTopping}
+                        candleIndex={selectedCandle}
+                        size="sm"
+                        lit={true}
+                        animateEntrance={true}
+                      />
+                    </div>
                     <div className="inline-flex items-center gap-1.5 text-xs font-mono text-cyan-300">
                       <Sparkles className="w-4 h-4" />
-                      <span>
-                        {content.cakeTab.flavors[selectedFlavor]} ·{' '}
-                        {content.cakeTab.candles[selectedCandle]}
-                      </span>
+                      <span>Your birthday cake is ready!</span>
                     </div>
                     <p className="text-white font-serif font-bold text-xl">
                       {content.cakeTab.resultTitle}
@@ -1600,7 +1753,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
               <MotionStage
                 stageKey="quiz"
                 variant={tabDirection === 'backward' ? 'slideBack' : 'slide'}
-                className="space-y-5"
+                className="space-y-3.5"
               >
                 <GamePanelHeader
                   code="MODULE 04 // CS BENCHMARK CHALLENGE"
@@ -1666,13 +1819,13 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                     {/* Active Question Card */}
                     <div
                       key={currentQuizIdx}
-                      className="bg-[#070d16] p-4 sm:p-6 rounded-xl border border-cyan-400/25 space-y-4 animate-quizSlide"
+                      className="bg-[#070d16] p-3.5 sm:p-5 rounded-xl border border-cyan-400/25 space-y-3 animate-quizSlide"
                     >
                       <p className="font-serif font-bold text-base sm:text-lg text-[#F8FAFC] leading-snug">
                         {activeQuestion.q}
                       </p>
 
-                      <div className="space-y-2.5">
+                      <div className="space-y-2">
                         {activeQuestion.options.map((opt, oIdx) => {
                           const hasAnswered = currentAnswerIdx !== null;
                           const isSelected = currentAnswerIdx === oIdx;
@@ -1700,7 +1853,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                               type="button"
                               disabled={hasAnswered}
                               onClick={() => handleSelectQuizOption(oIdx)}
-                              className={`min-h-[50px] w-full text-left p-3.5 rounded-xl text-xs sm:text-sm font-mono border transition-all active:scale-[0.99] flex items-center justify-between gap-3 ${btnClasses}`}
+                              className={`min-h-[44px] w-full text-left px-3 py-2.5 rounded-xl text-xs sm:text-sm font-mono border transition-all active:scale-[0.99] flex items-center justify-between gap-3 ${btnClasses}`}
                             >
                               <span className="flex items-center gap-3 min-w-0">
                                 <span className="w-7 h-7 rounded-md bg-[#060b13] border border-current/25 flex items-center justify-center text-xs shrink-0">

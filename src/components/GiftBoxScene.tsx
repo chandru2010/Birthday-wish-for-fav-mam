@@ -339,28 +339,28 @@ export const GiftBoxScene: React.FC<Props> = React.memo(
           aria-hidden={!showLetterOverlay}
           className={`pointer-events-none w-[min(92%,420px)] overflow-hidden transition-all duration-500 ease-out ${
             showLetterOverlay
-              ? 'max-h-[155px] opacity-100 translate-y-0 mb-2 sm:mb-3'
+              ? 'max-h-[140px] opacity-100 translate-y-0 mb-1.5 sm:mb-2'
               : 'max-h-0 opacity-0 -translate-y-2 mb-0'
           }`}
         >
-          <div className="rounded-xl border border-[#DDB66E]/55 bg-[#FFF6E8]/98 px-4 py-3 sm:px-5 sm:py-3.5 text-center shadow-2xl text-[#2B1938]">
+          <div className="rounded-xl border border-[#DDB66E]/55 bg-[#FFF6E8]/98 px-3.5 py-2.5 sm:px-5 sm:py-3 text-center shadow-2xl text-[#2B1938]">
             <p className="font-editorial italic text-xs sm:text-sm text-[#805B2C]">
               To our wonderful Computer Science Ma&apos;am...
             </p>
-            <h3 className="font-serif font-bold text-lg sm:text-2xl mt-0.5 sm:mt-1">
+            <h3 className="font-serif font-bold text-base sm:text-xl mt-0.5">
               Happy Birthday, Ma&apos;am!
             </h3>
-            <p className="font-editorial text-xs sm:text-sm leading-relaxed mt-1">
+            <p className="font-editorial text-xs sm:text-sm leading-snug mt-0.5 sm:mt-1">
               Wishing you a day filled with happiness, laughter and beautiful memories.
             </p>
           </div>
         </div>
 
         {/* SVG Scene Stage: 2.5D Square Royal Plum Box, Wide Satin Ribbon, Envelope & Floral Cake */}
-        <div className="relative w-full h-[335px] sm:h-[425px] flex items-center justify-center">
+        <div className="relative w-full h-[270px] sm:h-[345px] lg:h-[370px] flex items-center justify-center">
         <svg
           viewBox="0 0 460 460"
-          className="relative w-full h-full max-w-[400px] sm:max-w-[480px] overflow-visible"
+          className="relative w-full h-full max-w-[330px] sm:max-w-[420px] overflow-visible"
           role="img"
           aria-label="Illustrated 2.5D royal plum gift box with champagne gold satin ribbon"
         >

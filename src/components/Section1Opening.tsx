@@ -113,7 +113,7 @@ export const Section1Opening: React.FC<Section1Props> = ({ content, onOpen }) =>
 
   return (
     <section
-      className={`w-full min-h-screen flex flex-col items-center justify-center px-4 pt-20 pb-14 relative overflow-hidden bg-gradient-to-b from-[#161224] via-[#211A32] to-[#162030] transition-opacity duration-500 ${
+      className={`w-full min-h-dvh flex flex-col items-center justify-center px-4 pt-16 sm:pt-20 pb-8 sm:pb-12 relative overflow-hidden bg-gradient-to-b from-[#161224] via-[#211A32] to-[#162030] transition-opacity duration-500 ${
         atmosphereReady ? 'opacity-100' : 'opacity-0'
       }`}
     >

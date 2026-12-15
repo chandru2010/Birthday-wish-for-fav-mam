@@ -111,17 +111,17 @@ export const CompletionContinueBlock: React.FC<CompletionContinueBlockProps> = (
   return (
     <DepthReveal
       variant="fade"
-      className={`mt-8 p-5 rounded-2xl border text-center space-y-4 shadow-lg ${styles.box}`}
+      className={`mt-4 sm:mt-5 p-3.5 sm:p-4 rounded-2xl border text-center space-y-2.5 sm:space-y-3 shadow-lg ${styles.box}`}
     >
-      <div className="flex items-center justify-center gap-2 text-sm font-mono font-semibold">
-        <CheckCircle2 className={`w-5 h-5 shrink-0 ${styles.icon}`} />
+      <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-mono font-semibold">
+        <CheckCircle2 className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 ${styles.icon}`} />
         <span>{completionMessage}</span>
       </div>
 
       <button
         type="button"
         onClick={handleContinue}
-        className={`inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-sm shadow-md transition-all active:scale-[0.98] ${styles.btn}`}
+        className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:py-3 rounded-xl font-bold text-sm shadow-md transition-all active:scale-[0.98] ${styles.btn}`}
       >
         <span>{nextLabel}</span>
         <ChevronRight className="w-4 h-4" />

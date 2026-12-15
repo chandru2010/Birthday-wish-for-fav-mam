@@ -25,6 +25,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   const [isCelebrated, setIsCelebrated] = useState(false);
   const [isMuted, setIsMuted] = useState(() => soundManager.getMuted());
   const [volume, setVolume] = useState(() => soundManager.getVolume());
+  const [bgmError, setBgmError] = useState<string | null>(() => soundManager.getBgmError());
   const [locked, setLocked] = useState(false);
   const [confettiBurst, setConfettiBurst] = useState<ConfettiBurstSignal>({ id: 0, size: 'small' });
   const [reduced, setReduced] = useState(() =>
@@ -39,6 +40,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   useEffect(() => {
     const unsubscribe = soundManager.subscribe(setIsMuted);
     const unsubVolume = soundManager.subscribeVolume(setVolume);
+    const unsubError = soundManager.subscribeBgmError(setBgmError);
     const mq = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const handleMq = (event: MediaQueryListEvent) => setReduced(event.matches);
     mq?.addEventListener('change', handleMq);
@@ -46,6 +48,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
     return () => {
       unsubscribe();
       unsubVolume();
+      unsubError();
       mq?.removeEventListener('change', handleMq);
       timer.current.forEach(window.clearTimeout);
       soundManager.stopMelody();
@@ -204,6 +207,9 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   const toggleSound = () => {
     const muted = soundManager.toggleMute();
     if (!muted) {
+      if (stage > 0 && !soundManager.isBgmPlaying('celebration')) {
+        soundManager.startBirthdayBgm(false);
+      }
       void soundManager.prepareAudio();
       soundManager.playTypingClick();
     }
@@ -230,7 +236,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
   return (
     <section
       aria-label="Birthday Gift Opening Experience"
-      className={`relative w-full min-h-screen overflow-hidden flex flex-col bg-gradient-to-b from-[#150D22] via-[#211433] to-[#110A1B] text-[#FAF4E6] ${className}`.trim()}
+      className={`relative w-full min-h-dvh overflow-x-hidden flex flex-col bg-gradient-to-b from-[#150D22] via-[#211433] to-[#110A1B] text-[#FAF4E6] ${className}`.trim()}
     >
       <ConfettiCanvas
         active={confettiBurst.id > 0}
@@ -241,11 +247,11 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_48%,rgba(223,184,115,0.19),transparent_58%)]"
       />
-      <header className="relative z-20 w-full max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-2">
+      <header className="relative z-20 w-full max-w-5xl mx-auto px-4 pt-2.5 sm:pt-3.5 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs sm:text-sm font-serif tracking-wide text-[#DFB873]/90 truncate">Beyond the Syllabus</span>
         <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
           <MusicStatusIndicator compact />
-          <div className="min-h-11 px-2.5 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 flex items-center gap-2">
+          <div className="min-h-10 sm:min-h-11 px-2.5 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 flex items-center gap-2">
             <button
               type="button"
               onClick={toggleSound}
@@ -272,7 +278,7 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
               type="button"
               onClick={handleReplay}
               aria-label="Replay gift opening"
-              className="min-h-11 min-w-11 px-3 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 text-[#F4DFAF] flex items-center justify-center gap-2 text-xs transition-colors"
+              className="min-h-10 sm:min-h-11 min-w-10 px-3 rounded-xl bg-[#27183B]/80 border border-[#DFB873]/30 text-[#F4DFAF] flex items-center justify-center gap-2 text-xs transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span className="hidden sm:inline">Replay</span>
@@ -281,9 +287,9 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 py-5 flex flex-col items-center justify-center gap-2 sm:gap-4">
-        <div className="min-h-[58px] sm:min-h-[72px] flex items-center justify-center text-center max-w-2xl">
-          <p key={headline} className="font-serif text-xl sm:text-3xl leading-snug text-balance animate-fadeIn">
+      <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 py-2 sm:py-3 flex flex-col items-center justify-center gap-1.5 sm:gap-2.5">
+        <div className="min-h-[42px] sm:min-h-[54px] flex items-center justify-center text-center max-w-2xl">
+          <p key={headline} className="font-serif text-lg sm:text-3xl leading-snug text-balance animate-fadeIn">
             {headline}
           </p>
         </div>
@@ -299,29 +305,55 @@ export const GiftOpeningExperience: React.FC<GiftOpeningExperienceProps> = ({
           onGiftClick={handleGiftClick}
           onEnvelopeClick={handleEnvelopeClick}
         />
-        <div className="min-h-[76px] flex flex-col items-center justify-center gap-3 w-full max-w-md text-center">
-          {stage === 0 && <p className="text-sm text-[#DFB873]/90 animate-pulse">Tap the gift box to open</p>}
+        <div className="min-h-[54px] sm:min-h-[62px] flex flex-col items-center justify-center gap-2 w-full max-w-md text-center">
+          {stage === 0 && (
+            <button
+              type="button"
+              onClick={handleGiftClick}
+              className="min-h-[44px] px-4 py-2 text-sm text-[#DFB873]/95 hover:text-[#FAF4E6] animate-pulse transition-colors"
+            >
+              Tap the gift box to open
+            </button>
+          )}
           {stage === 3 && cardPhase === 'front' && (
-            <p className="text-sm text-[#DFB873] animate-pulse">Tap the envelope to open your letter</p>
+            <button
+              type="button"
+              onClick={handleEnvelopeClick}
+              className="min-h-[44px] px-4 py-2 text-sm text-[#DFB873] hover:text-[#FAF4E6] animate-pulse transition-colors"
+            >
+              Tap the envelope to open your letter
+            </button>
           )}
           {stage === 5 && cakeStep >= 4 && !isCelebrated && (
             <button
               type="button"
               onClick={handleCelebrate}
-              className="min-h-12 inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg animate-fadeIn transition-transform active:scale-[0.98]"
+              className="min-h-11 sm:min-h-12 inline-flex items-center gap-2 px-7 py-2.5 sm:px-8 sm:py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg animate-fadeIn transition-transform active:scale-[0.98]"
             >
               <Sparkles className="w-5 h-5" /> Celebrate!
             </button>
           )}
           {stage === 6 && (
-            <div className="flex flex-col items-center gap-3 animate-fadeIn">
+            <div className="flex flex-col items-center gap-2 animate-fadeIn">
               <p className="font-editorial italic text-sm text-[#DFB873]">A little more I’d love to share with you.</p>
               <button
                 type="button"
                 onClick={handleContinue}
-                className="min-h-12 inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg transition-transform active:scale-[0.98]"
+                className="min-h-11 sm:min-h-12 inline-flex items-center gap-2 px-7 py-2.5 sm:px-8 sm:py-3 rounded-2xl bg-gradient-to-b from-[#F0D59B] to-[#D2A24F] text-[#1C112B] font-bold shadow-lg transition-transform active:scale-[0.98]"
               >
                 Continue the Surprise <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+          {bgmError && !isMuted && (
+            <div className="mt-1 px-3 py-1.5 rounded-lg border border-rose-400/40 bg-rose-500/10 text-rose-200 text-xs flex items-center gap-2">
+              <span>{bgmError}</span>
+              <button
+                type="button"
+                onClick={() => soundManager.startBirthdayBgm(false)}
+                className="underline font-semibold text-[#F4DFAF] shrink-0"
+              >
+                Retry audio
               </button>
             </div>
           )}

@@ -11,7 +11,7 @@ interface MusicStatusIndicatorProps {
 const STATUS_LABEL: Record<BgmPlaybackStatus, string> = {
   playing: 'MUSIC PLAYING',
   paused: 'MUSIC PAUSED',
-  unavailable: 'MUSIC UNAVAILABLE'
+  unavailable: 'AUDIO BLOCKED'
 };
 
 export const MusicStatusIndicator: React.FC<MusicStatusIndicatorProps> = ({
@@ -19,10 +19,17 @@ export const MusicStatusIndicator: React.FC<MusicStatusIndicatorProps> = ({
   className = ''
 }) => {
   const [status, setStatus] = useState<BgmPlaybackStatus>(() => soundManager.getBgmStatus());
+  const [bgmError, setBgmError] = useState<string | null>(() => soundManager.getBgmError());
 
   useEffect(() => {
     setStatus(soundManager.getBgmStatus());
-    return soundManager.subscribeBgmStatus(setStatus);
+    setBgmError(soundManager.getBgmError());
+    const unsubStatus = soundManager.subscribeBgmStatus(setStatus);
+    const unsubError = soundManager.subscribeBgmError(setBgmError);
+    return () => {
+      unsubStatus();
+      unsubError();
+    };
   }, []);
 
   const label = STATUS_LABEL[status];
@@ -38,7 +45,8 @@ export const MusicStatusIndicator: React.FC<MusicStatusIndicatorProps> = ({
     <span
       role="status"
       aria-live="polite"
-      aria-label={`Background music status: ${label}`}
+      aria-label={`Background music status: ${label}${bgmError ? ` (${bgmError})` : ''}`}
+      title={bgmError ?? label}
       data-music-status={status}
       className={`inline-flex items-center gap-1.5 rounded-lg border font-mono uppercase tracking-wider select-none shrink-0 ${
         compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[10px] sm:text-[11px]'

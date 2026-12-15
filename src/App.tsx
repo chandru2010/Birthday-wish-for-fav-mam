@@ -13,6 +13,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { soundManager } from './utils/sound';
 import { MotionStage, getPrefersReducedMotion } from './animation';
 import { MusicStatusIndicator } from './components/MusicStatusIndicator';
+import { ScrollGuidanceNotice } from './components/ScrollGuidanceNotice';
 
 const INITIAL_COMPLETED = [false, false, false, false, false, false, false];
 
@@ -221,7 +222,7 @@ export default function App() {
         key={sessionKey}
         className={`flex-1 bg-[#182333] transition-opacity duration-150 ${
           isLangSwapping ? 'opacity-65' : isSectionTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        } ${showFooterNav ? 'pb-24 sm:pb-20' : ''}`}
+        }`}
       >
         <MotionStage
           stageKey={currentSection}
@@ -335,6 +336,7 @@ export default function App() {
           <MusicStatusIndicator compact />
         </div>
       )}
+      <ScrollGuidanceNotice />
     </div>
   );
 }

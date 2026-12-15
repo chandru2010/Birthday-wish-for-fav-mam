@@ -7,18 +7,21 @@ type MuteListener = (muted: boolean) => void;
 type VolumeListener = (volume: number) => void;
 type AmbientListener = (playing: boolean) => void;
 type BgmStatusListener = (status: BgmPlaybackStatus) => void;
+type BgmErrorListener = (error: string | null) => void;
 
 const MUTE_STORAGE_KEY = 'beyond_syllabus_mute';
 const VOLUME_STORAGE_KEY = 'beyond_syllabus_volume';
+const DEFAULT_VOLUME = 0.85;
 
 class SoundManager {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
-  private volume: number = 0.7;
+  private volume: number = DEFAULT_VOLUME;
   private muteListeners: Set<MuteListener> = new Set();
   private volumeListeners: Set<VolumeListener> = new Set();
   private ambientListeners: Set<AmbientListener> = new Set();
   private bgmStatusListeners: Set<BgmStatusListener> = new Set();
+  private bgmErrorListeners: Set<BgmErrorListener> = new Set();
   private melodyTimeouts: number[] = [];
   private melodySessionId: number = 0;
   private bgm: BgmEngine = new BgmEngine();
@@ -50,6 +53,7 @@ class SoundManager {
     this.bgm.subscribe(() => {
       this.notifyAmbient();
       this.notifyBgmStatus();
+      this.notifyBgmError();
     });
   }
 
@@ -164,6 +168,13 @@ class SoundManager {
     };
   }
 
+  public subscribeBgmError(listener: BgmErrorListener): () => void {
+    this.bgmErrorListeners.add(listener);
+    return () => {
+      this.bgmErrorListeners.delete(listener);
+    };
+  }
+
   private notifyAmbient() {
     const active = this.isAmbientPlaying();
     this.ambientListeners.forEach((cb) => cb(active));
@@ -174,8 +185,17 @@ class SoundManager {
     this.bgmStatusListeners.forEach((cb) => cb(status));
   }
 
+  private notifyBgmError() {
+    const err = this.getBgmError();
+    this.bgmErrorListeners.forEach((cb) => cb(err));
+  }
+
   public getBgmStatus(): BgmPlaybackStatus {
     return this.bgm.getPlaybackStatus();
+  }
+
+  public getBgmError(): string | null {
+    return this.bgm.getErrorMessage();
   }
 
   public toggleMute(): boolean {
@@ -213,7 +233,7 @@ class SoundManager {
   }
 
   public setVolume(nextVolume: number) {
-    const clamped = Math.max(0, Math.min(1, Number.isFinite(nextVolume) ? nextVolume : 0.7));
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(nextVolume) ? nextVolume : DEFAULT_VOLUME));
     this.volume = clamped;
     if (typeof window !== 'undefined') {
       try {
@@ -224,6 +244,7 @@ class SoundManager {
     }
     this.bgm.syncPreferences(this.isMuted, this.volume);
     this.volumeListeners.forEach((cb) => cb(this.volume));
+    this.notifyAmbient();
     this.notifyBgmStatus();
   }
 

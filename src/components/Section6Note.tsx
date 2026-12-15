@@ -163,7 +163,7 @@ export const Section6Note: React.FC<Section6Props> = ({
   const bottomParagraphs = paragraphs.slice(splitIdx);
 
   return (
-    <section className="w-full min-h-screen py-20 sm:py-24 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#211A2B] via-[#271F33] to-[#1B1625] relative overflow-x-hidden">
+    <section className="w-full min-h-dvh pt-16 sm:pt-20 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#211A2B] via-[#271F33] to-[#1B1625] relative overflow-x-hidden">
       {/* Subtle warm lamp-glow backdrop */}
       <div
         aria-hidden="true"
@@ -172,7 +172,7 @@ export const Section6Note: React.FC<Section6Props> = ({
 
       <div className="max-w-3xl w-full mx-auto relative z-10">
         {/* Section Heading */}
-        <div className="text-center space-y-3 mb-6 sm:mb-8">
+        <div className="text-center space-y-1.5 mb-3 sm:mb-4">
           <StaggerItem order={1} className="flex flex-wrap items-center justify-center gap-2">
             <span className="text-xs font-mono uppercase tracking-widest text-[#dfb15b] bg-[#31293F] px-3 py-1 rounded-full border border-[#dfb15b]/35 inline-block">
               {content.badge}
@@ -180,18 +180,22 @@ export const Section6Note: React.FC<Section6Props> = ({
             <StepStatusBadge status={status} labels={statusLabels} />
           </StaggerItem>
           <StaggerItem order={2}>
-            <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#F7F1E6]">
+            <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#F7F1E6]">
               {content.title}
             </h2>
           </StaggerItem>
           <StaggerItem order={3}>
-            <p className="text-base text-[#C8B9DC] font-editorial">{content.subtitle}</p>
+            <p className="text-sm sm:text-base text-[#C8B9DC] font-editorial">{content.subtitle}</p>
           </StaggerItem>
         </div>
 
         {/* STAGE A: PHYSICAL SEALED ENVELOPE & EMERGING LETTER (Steps 0 - 5) */}
         {!isLetterUnfolded ? (
-          <div className="max-w-[420px] w-full mx-auto pt-[118px] sm:pt-[128px]">
+          <div
+            className={`max-w-[400px] w-full mx-auto transition-[padding] duration-300 ${
+              step >= 3 ? 'pt-[92px] sm:pt-[104px]' : 'pt-2 sm:pt-3'
+            }`}
+          >
             <div
               className={`perspective-envelope relative transition-all duration-500 ${
                 step === 0 && !prefersReducedMotion
@@ -405,7 +409,7 @@ export const Section6Note: React.FC<Section6Props> = ({
 
               {/* Clean Prompt & Primary Accessible Opening Trigger Below Envelope */}
               <div
-                className={`mt-7 text-center space-y-4 transition-all duration-300 ${
+                className={`mt-4 sm:mt-5 text-center space-y-2.5 sm:space-y-3 transition-all duration-300 ${
                   step >= 2 ? 'opacity-0 pointer-events-none translate-y-1' : 'opacity-100 translate-y-0'
                 }`}
               >
@@ -416,7 +420,7 @@ export const Section6Note: React.FC<Section6Props> = ({
                   type="button"
                   onClick={handleOpenEnvelope}
                   disabled={isBusy || step >= 2}
-                  className="min-h-[46px] inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-xl bg-[#dfb15b] text-[#201c2b] font-sans font-bold text-sm hover:bg-[#eab961] active:scale-[0.98] transition-all shadow-[0_10px_24px_-6px_rgba(223,177,91,0.45)] disabled:opacity-50"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2.5 px-7 py-2.5 sm:py-3 rounded-xl bg-[#dfb15b] text-[#201c2b] font-sans font-bold text-sm hover:bg-[#eab961] active:scale-[0.98] transition-all shadow-[0_10px_24px_-6px_rgba(223,177,91,0.45)] disabled:opacity-50"
                 >
                   <MailOpen className="w-4 h-4 shrink-0" />
                   <span>{content.openEnvelopeBtn}</span>
@@ -452,7 +456,7 @@ export const Section6Note: React.FC<Section6Props> = ({
                 }}
               >
                 {/* Inner Reading Face (Top Half of Stationery) */}
-                <div className="backface-hidden bg-[#F6EFE3] text-[#1F1A2C] border-t-2 border-x-2 border-[#CFA355] rounded-t-3xl px-5 pt-5 pb-4 sm:px-10 sm:pt-9 sm:pb-5 relative">
+                <div className="backface-hidden bg-[#F6EFE3] text-[#1F1A2C] border-t-2 border-x-2 border-[#CFA355] rounded-t-3xl px-4 pt-4 pb-3 sm:px-8 sm:pt-7 sm:pb-4 relative">
                   {/* Top continuous stationery border */}
                   <div
                     aria-hidden="true"
@@ -461,7 +465,7 @@ export const Section6Note: React.FC<Section6Props> = ({
 
                   {/* Stationery Controls (Plus Jakarta Sans) */}
                   <div
-                    className={`relative z-10 flex flex-wrap items-center justify-end gap-2 mb-4 transition-opacity duration-300 ${
+                    className={`relative z-10 flex flex-wrap items-center justify-end gap-2 mb-3 transition-opacity duration-300 ${
                       controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
                     }`}
                   >
@@ -502,9 +506,9 @@ export const Section6Note: React.FC<Section6Props> = ({
                   </div>
 
                   {/* Salutation + First Half of Paragraphs */}
-                  <div className="relative z-10 space-y-4 sm:space-y-5 max-w-2xl mx-auto">
+                  <div className="relative z-10 space-y-3 sm:space-y-3.5 max-w-2xl mx-auto">
                     <p
-                      className={`font-handwritten text-3xl text-[#8A5F1D] leading-snug transition-all duration-400 ${
+                      className={`font-handwritten text-2xl sm:text-3xl text-[#8A5F1D] leading-snug transition-all duration-400 ${
                         salutationVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
                       }`}
                     >
@@ -531,7 +535,7 @@ export const Section6Note: React.FC<Section6Props> = ({
                             rows={3}
                           />
                         ) : (
-                          <p className="font-editorial text-[15.5px] sm:text-[17px] text-[#261F36] leading-[1.82]">
+                          <p className="font-editorial text-[15px] sm:text-base text-[#261F36] leading-[1.68]">
                             {para}
                           </p>
                         )}
@@ -568,14 +572,14 @@ export const Section6Note: React.FC<Section6Props> = ({
               />
 
               {/* LOWER BASE SHEET (Bottom Half of Stationery) */}
-              <div className="relative z-10 -mt-[1px] bg-[#F6EFE3] text-[#1F1A2C] border-b-2 border-x-2 border-[#CFA355] rounded-b-3xl px-5 pb-6 pt-3 sm:px-10 sm:pb-10 sm:pt-4 shadow-[0_26px_60px_-14px_rgba(8,5,15,0.9)]">
+              <div className="relative z-10 -mt-[1px] bg-[#F6EFE3] text-[#1F1A2C] border-b-2 border-x-2 border-[#CFA355] rounded-b-3xl px-4 pb-5 pt-2.5 sm:px-8 sm:pb-7 sm:pt-3 shadow-[0_26px_60px_-14px_rgba(8,5,15,0.9)]">
                 {/* Bottom continuous stationery border */}
                 <div
                   aria-hidden="true"
                   className="absolute bottom-3 inset-x-3 top-0 rounded-b-2xl border-b border-x border-[#CFA355]/30 pointer-events-none"
                 />
 
-                <div className="relative z-10 space-y-4 sm:space-y-5 max-w-2xl mx-auto">
+                <div className="relative z-10 space-y-3 sm:space-y-3.5 max-w-2xl mx-auto">
                   {bottomParagraphs.map((para, localIdx) => {
                     const realIdx = splitIdx + localIdx;
                     return (
@@ -598,7 +602,7 @@ export const Section6Note: React.FC<Section6Props> = ({
                             rows={3}
                           />
                         ) : (
-                          <p className="font-editorial text-[15.5px] sm:text-[17px] text-[#261F36] leading-[1.82]">
+                          <p className="font-editorial text-[15px] sm:text-base text-[#261F36] leading-[1.68]">
                             {para}
                           </p>
                         )}
@@ -608,7 +612,7 @@ export const Section6Note: React.FC<Section6Props> = ({
 
                   {/* Signature Reveal (Last in Stage 6) */}
                   <div
-                    className={`pt-5 border-t border-[#CFA355]/40 flex items-center justify-between gap-2 transition-all duration-500 ${
+                    className={`pt-4 border-t border-[#CFA355]/40 flex items-center justify-between gap-2 transition-all duration-500 ${
                       signatureVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
                     }`}
                   >
@@ -625,11 +629,11 @@ export const Section6Note: React.FC<Section6Props> = ({
 
             {/* Primary Step Confirmation Action */}
             {!done && !isEditing && signatureVisible && (
-              <div className="pt-8 flex justify-center animate-fadeIn">
+              <div className="pt-5 flex justify-center animate-fadeIn">
                 <button
                   type="button"
                   onClick={handleAcknowledge}
-                  className="min-h-[48px] inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#dfb15b] text-[#201c2b] font-sans font-bold text-sm hover:bg-[#eab961] transition-all shadow-lg active:scale-[0.98]"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#dfb15b] text-[#201c2b] font-sans font-bold text-sm hover:bg-[#eab961] transition-all shadow-lg active:scale-[0.98]"
                 >
                   <BookCheck className="w-4 h-4" />
                   <span>{content.acknowledgeBtn}</span>

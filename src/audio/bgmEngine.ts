@@ -13,6 +13,7 @@ export type BgmPlaybackStatus = 'playing' | 'paused' | 'unavailable';
 type StateListener = () => void;
 
 const BGM_MIX_LEVEL = 1.0;
+const DEFAULT_BGM_VOLUME = 0.85;
 
 export class BgmEngine {
   private ctx: AudioContext | null = null;
@@ -22,12 +23,13 @@ export class BgmEngine {
   private desiredTrackId: BgmTrackId | null = null;
   private hasCompletedBirthdayPlayback = false;
   private hasLoadError = false;
-  private pendingSeekZero = false;
+  private errorMessage: string | null = null;
+  private isBuffering = false;
   private isIntentionalPause = false;
   private playAttemptSeq = 0;
 
   private isMuted = false;
-  private volume = 0.7;
+  private volume = DEFAULT_BGM_VOLUME;
   private celebrationLoopEnabled = true;
   private playbackStatus: BgmPlaybackStatus = 'paused';
 
@@ -57,7 +59,8 @@ export class BgmEngine {
 
   private computeEffectiveVolume(): number {
     if (this.isMuted) return 0;
-    return Math.max(0, Math.min(1, this.volume)) * BGM_MIX_LEVEL;
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(this.volume) ? this.volume : DEFAULT_BGM_VOLUME));
+    return clamped * BGM_MIX_LEVEL;
   }
 
   private ensureAudioElement(): HTMLAudioElement | null {
@@ -66,12 +69,34 @@ export class BgmEngine {
     }
 
     if (!this.audioEl) {
-      const audio = new Audio();
+      const audio =
+        typeof document !== 'undefined'
+          ? document.createElement('audio')
+          : new Audio();
       audio.preload = 'auto';
-      audio.loop = false;
+      audio.loop = true;
+      audio.setAttribute('playsinline', '');
+      audio.setAttribute('webkit-playsinline', '');
+      audio.setAttribute('aria-hidden', 'true');
+      audio.hidden = true;
+      audio.style.display = 'none';
       audio.src = CELEBRATION_BGM_URL;
       audio.muted = this.isMuted;
       audio.volume = this.computeEffectiveVolume();
+
+      if (typeof document !== 'undefined') {
+        const attach = () => {
+          if (!audio.isConnected && document.body) {
+            document.body.appendChild(audio);
+          }
+        };
+        if (document.body) {
+          attach();
+        } else {
+          window.addEventListener('DOMContentLoaded', attach, { once: true });
+        }
+      }
+
       this.audioEl = audio;
     }
 
@@ -79,38 +104,55 @@ export class BgmEngine {
       const audio = this.audioEl;
       this.boundListeners = true;
 
-      audio.addEventListener('loadedmetadata', () => {
-        if (this.pendingSeekZero) {
-          this.pendingSeekZero = false;
-          try {
-            audio.currentTime = 0;
-          } catch {
-            // Ignore seek failure before playback starts
-          }
-        }
-      });
-
       audio.addEventListener('loadeddata', () => {
         this.hasLoadError = false;
+        this.errorMessage = null;
         console.info('[BGM] Audio file loaded:', {
           src: audio.currentSrc || CELEBRATION_BGM_URL,
           durationSec: Number.isFinite(audio.duration) ? Number(audio.duration.toFixed(2)) : null,
           readyState: audio.readyState
         });
+        this.notify();
+      });
+
+      audio.addEventListener('canplay', () => {
+        this.isBuffering = false;
+        this.notify();
+      });
+
+      audio.addEventListener('waiting', () => {
+        this.isBuffering = true;
+        this.notify();
+      });
+
+      audio.addEventListener('stalled', () => {
+        if (!audio.paused && audio.readyState < 3) {
+          this.isBuffering = true;
+          this.notify();
+        }
       });
 
       audio.addEventListener('playing', () => {
         this.hasLoadError = false;
-        this.playbackStatus = this.isMuted ? 'paused' : 'playing';
+        this.errorMessage = null;
+        this.isBuffering = false;
+        const audible = !this.isMuted && !audio.muted && audio.volume > 0 && this.volume > 0;
+        this.playbackStatus = audible ? 'playing' : 'paused';
         console.info('[BGM] Playback started:', {
           currentTime: Number(audio.currentTime.toFixed(2)),
           volume: audio.volume,
-          muted: audio.muted
+          muted: audio.muted,
+          readyState: audio.readyState
         });
         this.notify();
       });
 
+      audio.addEventListener('volumechange', () => {
+        this.notify();
+      });
+
       audio.addEventListener('pause', () => {
+        this.isBuffering = false;
         if (!audio.ended && !this.hasLoadError) {
           this.playbackStatus = 'paused';
           console.info('[BGM] Audio stopped or ended:', {
@@ -122,6 +164,7 @@ export class BgmEngine {
       });
 
       audio.addEventListener('ended', () => {
+        this.isBuffering = false;
         this.hasCompletedBirthdayPlayback = true;
         this.playbackStatus = 'paused';
         console.info('[BGM] Audio stopped or ended:', {
@@ -134,12 +177,18 @@ export class BgmEngine {
       audio.addEventListener('error', () => {
         const mediaErr = audio.error;
         this.hasLoadError = true;
+        this.isBuffering = false;
         this.playbackStatus = 'unavailable';
+        this.errorMessage = mediaErr?.message
+          ? `Audio error: ${mediaErr.message}`
+          : 'Unable to load or decode the birthday audio file.';
         console.error('[BGM] Playback blocked or failed:', {
           type: 'MediaError',
           code: mediaErr?.code ?? null,
-          message: mediaErr?.message || 'Failed to load or decode audio source',
-          src: audio.currentSrc || CELEBRATION_BGM_URL
+          message: this.errorMessage,
+          src: audio.currentSrc || CELEBRATION_BGM_URL,
+          networkState: audio.networkState,
+          readyState: audio.readyState
         });
         this.notify();
       });
@@ -151,7 +200,7 @@ export class BgmEngine {
   public syncPreferences(muted: boolean, volume: number) {
     const prevMuted = this.isMuted;
     this.isMuted = muted;
-    this.volume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 0.7));
+    this.volume = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : DEFAULT_BGM_VOLUME));
 
     const audio = this.audioEl;
     if (audio) {
@@ -182,24 +231,29 @@ export class BgmEngine {
     }
   }
 
+  public getErrorMessage(): string | null {
+    return this.errorMessage;
+  }
+
   public getPlaybackStatus(): BgmPlaybackStatus {
-    if (this.hasLoadError || this.playbackStatus === 'unavailable') {
+    if (this.hasLoadError || this.errorMessage || this.playbackStatus === 'unavailable') {
       return 'unavailable';
     }
-    if (this.isMuted) {
+    if (this.isMuted || this.volume <= 0) {
       return 'paused';
     }
     const audio = this.audioEl;
-    if (audio && !audio.paused && !audio.ended) {
-      return 'playing';
+    if (!audio || audio.paused || audio.ended || audio.muted || audio.volume <= 0) {
+      return 'paused';
     }
-    return this.playbackStatus === 'playing' ? 'playing' : 'paused';
+    if (this.isBuffering || audio.readyState < 2) {
+      return 'paused';
+    }
+    return 'playing';
   }
 
   public isPlayingTrack(trackId?: BgmTrackId): boolean {
-    const audio = this.audioEl;
-    const isPlaying = Boolean(audio && !audio.paused && !audio.ended && !this.isMuted);
-    if (!isPlaying) return false;
+    if (this.getPlaybackStatus() !== 'playing') return false;
     return trackId ? this.desiredTrackId === trackId : true;
   }
 
@@ -218,6 +272,7 @@ export class BgmEngine {
   private pauseAudio(reason: string) {
     this.playAttemptSeq += 1;
     this.isIntentionalPause = true;
+    this.isBuffering = false;
     const audio = this.audioEl;
     if (audio && !audio.paused) {
       audio.pause();
@@ -236,8 +291,16 @@ export class BgmEngine {
       return Promise.resolve(false);
     }
 
+    if (this.volume <= 0) {
+      this.playbackStatus = 'paused';
+      console.info('[BGM] Playback paused (volume is set to 0%)');
+      this.notify();
+      return Promise.resolve(false);
+    }
+
     const attemptSeq = ++this.playAttemptSeq;
     this.isIntentionalPause = false;
+    this.errorMessage = null;
 
     if (audio.error || this.hasLoadError) {
       this.hasLoadError = false;
@@ -250,21 +313,21 @@ export class BgmEngine {
 
     if (fromBeginning) {
       this.hasCompletedBirthdayPlayback = false;
+      if (audio.readyState >= 1 && (audio.currentTime > 0.05 || audio.ended)) {
+        try {
+          audio.currentTime = 0;
+        } catch {
+          // Ignore seek errors before playback
+        }
+      }
+    } else if (audio.ended) {
+      this.hasCompletedBirthdayPlayback = false;
       if (audio.readyState >= 1) {
         try {
           audio.currentTime = 0;
         } catch {
-          this.pendingSeekZero = true;
+          // Ignore seek errors before playback
         }
-      } else {
-        this.pendingSeekZero = true;
-      }
-    } else if (audio.ended) {
-      this.hasCompletedBirthdayPlayback = false;
-      try {
-        audio.currentTime = 0;
-      } catch {
-        this.pendingSeekZero = true;
       }
     }
 
@@ -274,7 +337,7 @@ export class BgmEngine {
         return playResult
           .then(() => {
             if (attemptSeq !== this.playAttemptSeq) return false;
-            if (this.isMuted) {
+            if (this.isMuted || this.volume <= 0) {
               this.isIntentionalPause = true;
               audio.pause();
               this.playbackStatus = 'paused';
@@ -282,9 +345,10 @@ export class BgmEngine {
               return false;
             }
             this.hasLoadError = false;
-            this.playbackStatus = 'playing';
+            this.errorMessage = null;
+            this.playbackStatus = !audio.paused && !audio.ended ? 'playing' : 'paused';
             this.notify();
-            return true;
+            return !audio.paused && !audio.ended;
           })
           .catch((err: unknown) => {
             if (attemptSeq !== this.playAttemptSeq) return false;
@@ -294,10 +358,15 @@ export class BgmEngine {
               return false;
             }
             this.playbackStatus = 'unavailable';
+            this.errorMessage =
+              errName === 'NotAllowedError'
+                ? 'Browser blocked automatic playback. Tap Sound On or Play BGM to start.'
+                : errorObj?.message || 'Unable to play birthday audio.';
             console.error('[BGM] Playback blocked or failed:', {
               name: errName,
-              message: errorObj?.message || String(err),
+              message: this.errorMessage,
               src: audio.currentSrc || CELEBRATION_BGM_URL,
+              networkState: audio.networkState,
               readyState: audio.readyState
             });
             this.notify();
@@ -305,11 +374,12 @@ export class BgmEngine {
           });
       }
 
-      this.playbackStatus = audio.paused ? 'paused' : 'playing';
+      this.playbackStatus = !audio.paused && audio.volume > 0 ? 'playing' : 'paused';
       this.notify();
       return Promise.resolve(!audio.paused);
     } catch (err) {
       this.playbackStatus = 'unavailable';
+      this.errorMessage = 'Playback could not be started in this browser.';
       console.error('[BGM] Playback blocked or failed (sync):', err);
       this.notify();
       return Promise.resolve(false);
@@ -320,7 +390,8 @@ export class BgmEngine {
     this.desiredTrackId = null;
     this.hasCompletedBirthdayPlayback = false;
     this.celebrationLoopEnabled = true;
-    this.pendingSeekZero = false;
+    this.isBuffering = false;
+    this.errorMessage = null;
     this.playAttemptSeq += 1;
     this.isIntentionalPause = true;
     const audio = this.audioEl;
@@ -328,10 +399,12 @@ export class BgmEngine {
       if (!audio.paused) {
         audio.pause();
       }
-      try {
-        audio.currentTime = 0;
-      } catch {
-        // Ignore reset seek before metadata
+      if (audio.readyState >= 1) {
+        try {
+          audio.currentTime = 0;
+        } catch {
+          // Ignore reset seek before metadata
+        }
       }
     }
     if (!this.hasLoadError) {
@@ -365,6 +438,7 @@ export class BgmEngine {
 
     if (!audio) {
       this.playbackStatus = 'unavailable';
+      this.errorMessage = 'HTMLAudioElement is unavailable in this browser.';
       console.error('[BGM] Playback blocked or failed: HTMLAudioElement is unavailable in this environment');
       this.notify();
       return;
@@ -410,12 +484,13 @@ export class BgmEngine {
 
     if (!audio) {
       this.playbackStatus = 'unavailable';
+      this.errorMessage = 'HTMLAudioElement is unavailable in this browser.';
       this.notify();
       return { playing: false, failed: true };
     }
 
     this.desiredTrackId = 'celebration';
-    if (!audio.paused && !audio.ended && !this.isMuted) {
+    if (!audio.paused && !audio.ended && !this.isMuted && this.volume > 0) {
       return { playing: true, failed: false };
     }
 

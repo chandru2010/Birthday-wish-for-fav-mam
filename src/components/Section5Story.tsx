@@ -169,7 +169,7 @@ export const Section5Story: React.FC<Section5Props> = ({
   const actionReady = prefersReducedMotion || slideStep >= 5 || isCurrentConfirmed;
 
   return (
-    <section className="w-full min-h-screen py-24 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#12161F] via-[#1B1E28] to-[#12161F] relative overflow-hidden">
+    <section className="w-full min-h-dvh pt-16 sm:pt-20 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#12161F] via-[#1B1E28] to-[#12161F] relative overflow-x-hidden">
       {/* Subtle nostalgic warm vignette */}
       <div
         aria-hidden="true"
@@ -178,7 +178,7 @@ export const Section5Story: React.FC<Section5Props> = ({
 
       <div className="max-w-2xl w-full mx-auto relative z-10">
         {/* Section Heading */}
-        <div className="text-center space-y-3 mb-8">
+        <div className="text-center space-y-1.5 mb-3 sm:mb-4">
           <StaggerItem order={1} className="flex flex-wrap items-center justify-center gap-2">
             <span className="text-xs font-mono uppercase tracking-widest text-[#D6B98C] bg-[#202430] px-3 py-1 rounded-full border border-[#D6B98C]/35 inline-block">
               {content.badge}
@@ -190,19 +190,19 @@ export const Section5Story: React.FC<Section5Props> = ({
             />
           </StaggerItem>
           <StaggerItem order={2}>
-            <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#F7F1E6]">
+            <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#F7F1E6]">
               {content.title}
             </h2>
           </StaggerItem>
           <StaggerItem order={3}>
-            <p className="text-base sm:text-lg font-editorial italic text-[#C5B9D6]">
+            <p className="text-sm sm:text-base font-editorial italic text-[#C5B9D6]">
               {content.subtitle}
             </p>
           </StaggerItem>
         </div>
 
         {/* Cinematic Chapter Timeline Progression */}
-        <div className="animate-staggerReveal delay-3 mb-6 px-1 space-y-3">
+        <div className="animate-staggerReveal delay-3 mb-3 px-1 space-y-1.5">
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-mono uppercase tracking-wider text-[#D6B98C]">
               {currentIndex + 1} of {totalMemories}
@@ -240,9 +240,9 @@ export const Section5Story: React.FC<Section5Props> = ({
                   onClick={() => handleSelectUnlockedMemory(idx)}
                   aria-label={`${content.counterLabel} ${idx + 1}: ${mem.title}`}
                   aria-current={isActive ? 'step' : undefined}
-                  className={`relative z-10 w-11 h-11 rounded-full font-mono text-xs flex items-center justify-center transition-all duration-300 border ${
+                  className={`relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-full font-mono text-xs flex items-center justify-center transition-all duration-300 border ${
                     isActive
-                      ? 'bg-[#D6B98C] text-[#141923] border-[#F7F1E6] font-bold scale-110 shadow-md'
+                      ? 'bg-[#D6B98C] text-[#141923] border-[#F7F1E6] font-bold scale-105 shadow-md'
                       : isConfirmed
                       ? 'bg-[#1A292A] text-emerald-300 border-emerald-400/70 hover:scale-105 cursor-pointer'
                       : 'bg-[#191D27] text-[#F2EDE3]/35 border-[#B8A9CC]/20 cursor-not-allowed'
@@ -258,7 +258,7 @@ export const Section5Story: React.FC<Section5Props> = ({
         {/* Single Active Editorial Memory Storytelling Slide */}
         <article
           key={`${currentMemory.id}-${turnDirection}`}
-          className={`bg-gradient-to-b from-[#1E2330] to-[#181C27] border rounded-3xl p-6 sm:p-9 space-y-6 relative overflow-hidden ${cardSurfaceVariant} ${slideAnimClass}`}
+          className={`bg-gradient-to-b from-[#1E2330] to-[#181C27] border rounded-3xl p-5 sm:p-7 space-y-4 relative overflow-hidden ${cardSurfaceVariant} ${slideAnimClass}`}
         >
           {/* Subtle per-memory top/side atmospheric motif */}
           {(currentIndex === 0 || currentIndex === 4) && (
@@ -276,7 +276,7 @@ export const Section5Story: React.FC<Section5Props> = ({
 
           {/* Step 1: Chapter Indicator Row */}
           <div
-            className={`relative z-10 flex items-center justify-between gap-3 border-b border-[#D6B98C]/15 pb-4 transition-all duration-300 ${
+            className={`relative z-10 flex items-center justify-between gap-3 border-b border-[#D6B98C]/15 pb-3 transition-all duration-300 ${
               indicatorReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5'
             }`}
           >
@@ -298,16 +298,16 @@ export const Section5Story: React.FC<Section5Props> = ({
           </div>
 
           {/* Step 2 & 3: Memory Heading then Editorial Story Text */}
-          <div className="relative z-10 space-y-4">
+          <div className="relative z-10 space-y-2.5 sm:space-y-3">
             <h3
-              className={`text-2xl sm:text-3xl font-serif font-bold text-[#F7F1E6] transition-all duration-400 ${
+              className={`text-xl sm:text-2xl font-serif font-bold text-[#F7F1E6] transition-all duration-400 ${
                 headingReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
               }`}
             >
               {currentMemory.title}
             </h3>
             <p
-              className={`font-editorial text-base sm:text-lg text-[#ECE5D9] leading-[1.8] transition-all duration-500 ${
+              className={`font-editorial text-[15px] sm:text-base text-[#ECE5D9] leading-[1.7] transition-all duration-500 ${
                 bodyReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
               }`}
             >
@@ -361,12 +361,12 @@ export const Section5Story: React.FC<Section5Props> = ({
 
         {/* Closing Reflection & Continuation (Revealed ONLY after Memory 5 is confirmed) */}
         {allMemoriesConfirmed && (
-          <DepthReveal variant="unfold" className="mt-6 space-y-4">
-            <div className="bg-[#1B202C] border border-[#D6B98C]/45 rounded-2xl p-6 sm:p-8 text-center space-y-4 shadow-xl">
-              <span aria-hidden="true" className="text-xl block">
+          <DepthReveal variant="unfold" className="mt-4 space-y-3">
+            <div className="bg-[#1B202C] border border-[#D6B98C]/45 rounded-2xl p-4 sm:p-6 text-center space-y-2.5 shadow-xl">
+              <span aria-hidden="true" className="text-lg block">
                 ✨
               </span>
-              <p className="text-base sm:text-lg font-editorial italic text-[#F7F1E6] leading-[1.8]">
+              <p className="text-sm sm:text-base font-editorial italic text-[#F7F1E6] leading-[1.68]">
                 "{content.closingReflection}"
               </p>
               <button
