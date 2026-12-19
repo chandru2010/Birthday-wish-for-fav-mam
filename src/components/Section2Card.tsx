@@ -11,6 +11,9 @@ interface Section2Props {
   isCompleted: boolean;
   onComplete: () => void;
   onNext: () => void;
+  onPrev?: () => void;
+  prevLabel?: string;
+  sectionTitle?: string;
 }
 
 /**
@@ -27,7 +30,10 @@ export const Section2Card: React.FC<Section2Props> = ({
   statusLabels,
   isCompleted,
   onComplete,
-  onNext
+  onNext,
+  onPrev,
+  prevLabel,
+  sectionTitle
 }) => {
   const { phase, step, isBusy, prefersReducedMotion, runTimeline } = useAnimationSequence({
     initialPhase: isCompleted ? 'completed' : 'entering',
@@ -359,6 +365,9 @@ export const Section2Card: React.FC<Section2Props> = ({
                 nextLabel={content.nextBtn}
                 onNext={onNext}
                 accentColor="gold"
+                onPrev={onPrev}
+                prevLabel={prevLabel}
+                sectionTitle={sectionTitle}
               />
             </div>
           );

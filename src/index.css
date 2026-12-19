@@ -416,6 +416,18 @@
   }
 }
 
+@keyframes scrollArrowFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(7px);
+    opacity: 0.92;
+  }
+}
+
 @keyframes confettiDrift {
   0% {
     transform: translateY(-12px) rotate(0deg);
@@ -666,6 +678,10 @@
   animation: floatGentle 5s ease-in-out infinite;
 }
 
+.animate-scrollArrowFloat {
+  animation: scrollArrowFloat 2.1s ease-in-out infinite;
+}
+
 .animate-confettiDrift {
   animation: confettiDrift var(--fall-duration, 7s) linear infinite;
 }
@@ -723,6 +739,7 @@
   .animate-goldDustFloat,
   .animate-stageConfettiFall,
   .animate-floatGentle,
+  .animate-scrollArrowFloat,
   .animate-confettiDrift,
   .animate-candleFlicker,
   .animate-candleFlickerAlt,

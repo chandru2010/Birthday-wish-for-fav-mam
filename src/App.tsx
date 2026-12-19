@@ -14,6 +14,7 @@ import { soundManager } from './utils/sound';
 import { MotionStage, getPrefersReducedMotion } from './animation';
 import { MusicStatusIndicator } from './components/MusicStatusIndicator';
 import { ScrollGuidanceNotice } from './components/ScrollGuidanceNotice';
+import { GameTutorialOverlay } from './components/GameTutorialOverlay';
 
 const INITIAL_COMPLETED = [false, false, false, false, false, false, false];
 
@@ -191,14 +192,16 @@ export default function App() {
 
   if (showGiftExperience) {
     return (
-      <GiftOpeningExperience
-        key={giftSessionKey}
-        onComplete={handleCompleteGiftExperience}
-      />
+      <>
+        <GiftOpeningExperience
+          key={giftSessionKey}
+          onComplete={handleCompleteGiftExperience}
+        />
+        <GameTutorialOverlay currentSection={0} />
+      </>
     );
   }
 
-  const showFooterNav = currentSection > 0 && currentSection < 6;
   const isCurrentCompleted = completedSections[currentSection];
 
   return (
@@ -241,6 +244,9 @@ export default function App() {
               isCompleted={completedSections[1]}
               onComplete={() => markSectionComplete(1)}
               onNext={handleNextSection}
+              onPrev={handlePrevSection}
+              prevLabel={d.nav.prevBtn}
+              sectionTitle={`02 / 07 — ${d.nav.sections[1]}`}
             />
           )}
           {currentSection === 2 && (
@@ -250,6 +256,9 @@ export default function App() {
               isCompleted={completedSections[2]}
               onComplete={() => markSectionComplete(2)}
               onNext={handleNextSection}
+              onPrev={handlePrevSection}
+              prevLabel={d.nav.prevBtn}
+              sectionTitle={`03 / 07 — ${d.nav.sections[2]}`}
             />
           )}
           {currentSection === 3 && (
@@ -259,6 +268,9 @@ export default function App() {
               isCompleted={completedSections[3]}
               onComplete={() => markSectionComplete(3)}
               onNext={handleNextSection}
+              onPrev={handlePrevSection}
+              prevLabel={d.nav.prevBtn}
+              sectionTitle={`04 / 07 — ${d.nav.sections[3]}`}
             />
           )}
           {currentSection === 4 && (
@@ -268,6 +280,9 @@ export default function App() {
               isCompleted={completedSections[4]}
               onComplete={() => markSectionComplete(4)}
               onNext={handleNextSection}
+              onPrev={handlePrevSection}
+              prevLabel={d.nav.prevBtn}
+              sectionTitle={`05 / 07 — ${d.nav.sections[4]}`}
             />
           )}
           {currentSection === 5 && (
@@ -277,6 +292,9 @@ export default function App() {
               isCompleted={completedSections[5]}
               onComplete={() => markSectionComplete(5)}
               onNext={handleNextSection}
+              onPrev={handlePrevSection}
+              prevLabel={d.nav.prevBtn}
+              sectionTitle={`06 / 07 — ${d.nav.sections[5]}`}
             />
           )}
           {currentSection === 6 && (
@@ -290,53 +308,13 @@ export default function App() {
         </MotionStage>
       </main>
 
-      {/* Bottom Floating Navigation Bar: Next is NEVER shown until current step is completed */}
-      {showFooterNav && (
-        <footer className="fixed bottom-0 left-0 right-0 z-40 bg-[#182333]/92 backdrop-blur-md border-t border-[#B8A9CC]/15 py-2.5 px-4">
-          <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={handlePrevSection}
-              className="min-h-[44px] flex items-center gap-1 px-4 py-2 rounded-xl bg-[#292D35] text-[#F2EDE3]/85 hover:text-[#F2EDE3] border border-[#B8A9CC]/25 text-xs font-mono transition-all active:scale-[0.97] shrink-0"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>{d.nav.prevBtn}</span>
-            </button>
-
-            <div className="text-xs font-mono text-[#D6B98C] truncate text-center flex items-center justify-center gap-2 min-w-0">
-              <span className="sm:hidden shrink-0">0{currentSection + 1} / 07</span>
-              <MusicStatusIndicator compact className="md:hidden" />
-              <span className="hidden sm:inline truncate">
-                0{currentSection + 1} / 07 — {d.nav.sections[currentSection]}
-              </span>
-            </div>
-
-            {isCurrentCompleted ? (
-              <button
-                type="button"
-                onClick={() => {
-                  soundManager.prepareAudio();
-                  soundManager.playTypingClick();
-                  handleNextSection();
-                }}
-                className="min-h-[44px] flex items-center gap-1 px-4 py-2 rounded-xl bg-[#D6B98C] text-[#182333] hover:bg-[#e3caa0] text-xs font-mono transition-all active:scale-[0.97] font-bold shrink-0 animate-fadeIn"
-              >
-                <span>{d.nav.nextBtn}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            ) : (
-              <div className="w-[78px] sm:w-[90px] shrink-0" aria-hidden="true" />
-            )}
-          </div>
-        </footer>
-      )}
-
       {currentSection === 0 && (
         <div className="md:hidden fixed bottom-3 right-3 z-30">
           <MusicStatusIndicator compact />
         </div>
       )}
-      <ScrollGuidanceNotice />
+      <ScrollGuidanceNotice currentSection={currentSection} />
+      <GameTutorialOverlay currentSection={currentSection + 1} />
     </div>
   );
 }

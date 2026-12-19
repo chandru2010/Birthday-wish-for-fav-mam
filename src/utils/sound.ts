@@ -24,6 +24,7 @@ class SoundManager {
   private bgmErrorListeners: Set<BgmErrorListener> = new Set();
   private melodyTimeouts: number[] = [];
   private melodySessionId: number = 0;
+  private lastClickTimeMs: number = 0;
   private bgm: BgmEngine = new BgmEngine();
 
   constructor() {
@@ -306,6 +307,9 @@ class SoundManager {
   public playTypingClick() {
     const scale = this.getSfxScale();
     if (scale <= 0) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastClickTimeMs < 35) return;
+    this.lastClickTimeMs = nowMs;
     try {
       const ctx = this.getOrCreateContext();
       if (!ctx) return;
@@ -468,6 +472,57 @@ class SoundManager {
     harmonic.start(startTime);
     osc.stop(startTime + duration + 0.05);
     harmonic.stop(startTime + duration + 0.05);
+  }
+
+  // Subtle warm button tap for controls and toggles
+  public playButtonClick() {
+    const scale = this.getSfxScale();
+    if (scale <= 0) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (nowMs - this.lastClickTimeMs < 35) return;
+    this.lastClickTimeMs = nowMs;
+    try {
+      const ctx = this.getOrCreateContext();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(620 + Math.random() * 80, now);
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.045);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.032 * scale, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } catch {
+      // Ignore audio policy errors
+    }
+  }
+
+  // Delicate two-note harmonic sparkle for completing interactive steps
+  public async playCompletionSparkle(): Promise<boolean> {
+    if (this.isMuted || this.volume <= 0) return false;
+    const ready = await this.ensureAudioReady();
+    if (!ready || !this.ctx) return false;
+
+    try {
+      this.scheduleBellNote(this.ctx, 587.33, 0, 0.42, 0.042); // D5
+      this.scheduleBellNote(this.ctx, 880.0, 0.085, 0.55, 0.048); // A5
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   public async playCelebrationChime(): Promise<boolean> {

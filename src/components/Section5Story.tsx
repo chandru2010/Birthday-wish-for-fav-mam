@@ -11,6 +11,9 @@ interface Section5Props {
   isCompleted: boolean;
   onComplete: () => void;
   onNext: () => void;
+  onPrev?: () => void;
+  prevLabel?: string;
+  sectionTitle?: string;
 }
 
 /**
@@ -28,7 +31,10 @@ export const Section5Story: React.FC<Section5Props> = ({
   statusLabels,
   isCompleted,
   onComplete,
-  onNext
+  onNext,
+  onPrev,
+  prevLabel,
+  sectionTitle
 }) => {
   const totalMemories = content.memories.length;
 
@@ -104,7 +110,7 @@ export const Section5Story: React.FC<Section5Props> = ({
         soundManager.playCelebrationChime();
         onComplete();
       } else {
-        soundManager.playTypingClick();
+        soundManager.playCompletionSparkle();
       }
     });
   };
@@ -385,6 +391,9 @@ export const Section5Story: React.FC<Section5Props> = ({
               nextLabel={content.nextBtn}
               onNext={onNext}
               accentColor="gold"
+              onPrev={onPrev}
+              prevLabel={prevLabel}
+              sectionTitle={sectionTitle}
             />
           </DepthReveal>
         )}

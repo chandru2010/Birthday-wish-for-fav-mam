@@ -20,6 +20,9 @@ interface Section3Props {
   isCompleted: boolean;
   onComplete: () => void;
   onNext: () => void;
+  onPrev?: () => void;
+  prevLabel?: string;
+  sectionTitle?: string;
 }
 
 interface LogEntry {
@@ -38,7 +41,10 @@ export const Section3Terminal: React.FC<Section3Props> = ({
   statusLabels,
   isCompleted,
   onComplete,
-  onNext
+  onNext,
+  onPrev,
+  prevLabel,
+  sectionTitle
 }) => {
   const [completedCommands, setCompletedCommands] = useState<string[]>(() =>
     isCompleted ? [...CORE_COMMANDS] : []
@@ -599,6 +605,9 @@ export const Section3Terminal: React.FC<Section3Props> = ({
           nextLabel={content.nextBtn}
           onNext={onNext}
           accentColor="green"
+          onPrev={onPrev}
+          prevLabel={prevLabel}
+          sectionTitle={sectionTitle}
         />
       </div>
     </section>

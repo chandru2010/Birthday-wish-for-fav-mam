@@ -38,6 +38,9 @@ interface Section4Props {
   isCompleted: boolean;
   onComplete: () => void;
   onNext: () => void;
+  onPrev?: () => void;
+  prevLabel?: string;
+  sectionTitle?: string;
 }
 
 type GameTab = 'binary' | 'python' | 'cake' | 'quiz';
@@ -139,7 +142,10 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
   statusLabels,
   isCompleted,
   onComplete,
-  onNext
+  onNext,
+  onPrev,
+  prevLabel,
+  sectionTitle
 }) => {
   const [activeTab, setActiveTab] = useState<GameTab>('binary');
   const [tabDirection, setTabDirection] = useState<'forward' | 'backward'>('forward');
@@ -323,6 +329,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
       }
 
       stopBinaryScan();
+      soundManager.playButtonClick();
       setIsScanningBinary(true);
       setDecodedText(null);
       setScannedChars([]);
@@ -1961,6 +1968,9 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
           nextLabel={content.nextBtn}
           onNext={onNext}
           accentColor="sky"
+          onPrev={onPrev}
+          prevLabel={prevLabel}
+          sectionTitle={sectionTitle}
         />
       </div>
     </section>

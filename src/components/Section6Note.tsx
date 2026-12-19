@@ -11,6 +11,9 @@ interface Section6Props {
   isCompleted: boolean;
   onComplete: () => void;
   onNext: () => void;
+  onPrev?: () => void;
+  prevLabel?: string;
+  sectionTitle?: string;
 }
 
 /**
@@ -27,7 +30,10 @@ export const Section6Note: React.FC<Section6Props> = ({
   statusLabels,
   isCompleted,
   onComplete,
-  onNext
+  onNext,
+  onPrev,
+  prevLabel,
+  sectionTitle
 }) => {
   const { phase, step, isBusy, prefersReducedMotion, runTimeline, reset } = useAnimationSequence({
     initialPhase: isCompleted ? 'completed' : 'entering',
@@ -647,6 +653,9 @@ export const Section6Note: React.FC<Section6Props> = ({
               nextLabel={content.nextBtn}
               onNext={onNext}
               accentColor="gold"
+              onPrev={onPrev}
+              prevLabel={prevLabel}
+              sectionTitle={sectionTitle}
             />
           </div>
         )}

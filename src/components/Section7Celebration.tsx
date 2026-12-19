@@ -193,6 +193,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
       return;
     }
 
+    soundManager.playButtonClick();
     if (!soundManager.isBgmPlaying('celebration')) {
       soundManager.startBirthdayBgm(false);
     }
@@ -209,6 +210,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
   };
 
   const handleToggleAmbient = async () => {
+    soundManager.playButtonClick();
     const { playing, failed } = await soundManager.toggleAmbientBirthdayLoop();
     if (failed) {
       setMelodyState('blocked');
