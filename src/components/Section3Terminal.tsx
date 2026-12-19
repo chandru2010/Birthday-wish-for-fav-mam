@@ -348,7 +348,7 @@ export const Section3Terminal: React.FC<Section3Props> = ({
   const nextUnlocked = isCompleted || guidedDone;
 
   return (
-    <section className="w-full min-h-dvh pt-16 pb-20 sm:pt-20 sm:pb-20 px-3 sm:px-6 lg:px-8 flex flex-col justify-start sm:justify-center bg-gradient-to-b from-[#0A0F15] via-[#0D131A] to-[#0A0F15] overflow-x-hidden">
+    <section className="w-full min-h-dvh pt-16 pb-10 sm:pt-18 sm:pb-12 px-3 sm:px-6 lg:px-8 flex flex-col justify-start sm:justify-center bg-gradient-to-b from-[#0A0F15] via-[#0D131A] to-[#0A0F15] overflow-x-hidden">
       <div className="max-w-4xl w-full mx-auto min-w-0">
         {/* Guided One-Click Terminal Container */}
         <div
@@ -541,7 +541,7 @@ export const Section3Terminal: React.FC<Section3Props> = ({
           {/* Scrollable CLI Output Log */}
           <div
             ref={terminalScrollRef}
-            className="h-[clamp(220px,42dvh,330px)] sm:h-[340px] p-3.5 sm:p-5 overflow-y-auto overscroll-contain space-y-3.5 font-mono min-w-0 bg-[#0a1018]"
+            className="h-[clamp(220px,38dvh,320px)] sm:h-[320px] p-3.5 sm:p-5 overflow-y-auto overscroll-contain space-y-3.5 font-mono min-w-0 bg-[#0a1018]"
           >
             {logs.map((log, idx) =>
               log.type === 'system' ? (

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Edit3, Check, Heart, RotateCcw, BookCheck, MailOpen, Mail } from 'lucide-react';
+import { Edit3, Check, Heart, RotateCcw, BookCheck, MailOpen, Mail, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TranslationContent } from '../data/birthdayData';
 import { soundManager } from '../utils/sound';
 import { CompletionContinueBlock, StepStatus, StepStatusBadge } from './StepProgressionUI';
@@ -43,6 +43,7 @@ export const Section6Note: React.FC<Section6Props> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [isCustomized, setIsCustomized] = useState(false);
   const [isAcknowledged, setIsAcknowledged] = useState(isCompleted);
+  const [notePage, setNotePage] = useState<1 | 2>(1);
   const [paragraphs, setParagraphs] = useState<string[]>(content.noteParagraphs);
 
   useEffect(() => {
@@ -88,6 +89,7 @@ export const Section6Note: React.FC<Section6Props> = ({
   const handleCloseEnvelope = () => {
     if (isBusy || step < 7) return;
     setIsEditing(false);
+    setNotePage(1);
     soundManager.playTypingClick();
 
     runTimeline(
@@ -169,7 +171,7 @@ export const Section6Note: React.FC<Section6Props> = ({
   const bottomParagraphs = paragraphs.slice(splitIdx);
 
   return (
-    <section className="w-full min-h-dvh pt-16 sm:pt-20 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#211A2B] via-[#271F33] to-[#1B1625] relative overflow-x-hidden">
+    <section className="w-full min-h-dvh pt-16 sm:pt-18 pb-10 sm:pb-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#211A2B] via-[#271F33] to-[#1B1625] relative overflow-x-hidden">
       {/* Subtle warm lamp-glow backdrop */}
       <div
         aria-hidden="true"
@@ -511,8 +513,12 @@ export const Section6Note: React.FC<Section6Props> = ({
                     </button>
                   </div>
 
-                  {/* Salutation + First Half of Paragraphs */}
-                  <div className="relative z-10 space-y-3 sm:space-y-3.5 max-w-2xl mx-auto">
+                  {/* Salutation + First Half of Paragraphs (Mobile Page 1; Always shown on sm+ / edit mode) */}
+                  <div
+                    className={`relative z-10 space-y-3 sm:space-y-3.5 max-w-2xl mx-auto ${
+                      paperSettledFlat && !isEditing && notePage === 2 ? 'hidden sm:block' : 'block'
+                    }`}
+                  >
                     <p
                       className={`font-handwritten text-2xl sm:text-3xl text-[#8A5F1D] leading-snug transition-all duration-400 ${
                         salutationVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
@@ -577,8 +583,12 @@ export const Section6Note: React.FC<Section6Props> = ({
                 }`}
               />
 
-              {/* LOWER BASE SHEET (Bottom Half of Stationery) */}
-              <div className="relative z-10 -mt-[1px] bg-[#F6EFE3] text-[#1F1A2C] border-b-2 border-x-2 border-[#CFA355] rounded-b-3xl px-4 pb-5 pt-2.5 sm:px-8 sm:pb-7 sm:pt-3 shadow-[0_26px_60px_-14px_rgba(8,5,15,0.9)]">
+              {/* LOWER BASE SHEET (Bottom Half of Stationery — Mobile Page 2; Always shown on sm+ / edit mode) */}
+              <div
+                className={`relative z-10 -mt-[1px] bg-[#F6EFE3] text-[#1F1A2C] border-b-2 border-x-2 border-[#CFA355] rounded-b-3xl px-4 pb-5 pt-2.5 sm:px-8 sm:pb-7 sm:pt-3 shadow-[0_26px_60px_-14px_rgba(8,5,15,0.9)] ${
+                  paperSettledFlat && !isEditing && notePage === 1 ? 'hidden sm:block' : 'block'
+                }`}
+              >
                 {/* Bottom continuous stationery border */}
                 <div
                   aria-hidden="true"
@@ -631,11 +641,48 @@ export const Section6Note: React.FC<Section6Props> = ({
                   </div>
                 </div>
               </div>
+
+              {/* Mobile-Only Letter Page Navigation (Divides long note into 2 manageable views on small screens) */}
+              {paperSettledFlat && !isEditing && (
+                <div className="sm:hidden mt-3 flex items-center justify-between gap-2 px-1">
+                  <button
+                    type="button"
+                    disabled={notePage === 1}
+                    onClick={() => {
+                      soundManager.playTypingClick();
+                      setNotePage(1);
+                    }}
+                    className="min-h-[42px] inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#31293F] border border-[#dfb15b]/35 text-xs font-mono text-[#F7F1E6] disabled:opacity-35 transition-all active:scale-[0.98]"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Page 1</span>
+                  </button>
+                  <span className="text-[11px] font-mono text-[#dfb15b]">
+                    Page {notePage} / 2
+                  </span>
+                  <button
+                    type="button"
+                    disabled={notePage === 2}
+                    onClick={() => {
+                      soundManager.playTypingClick();
+                      setNotePage(2);
+                    }}
+                    className="min-h-[42px] inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#dfb15b] text-[#201c2b] font-bold text-xs font-mono disabled:opacity-35 transition-all active:scale-[0.98]"
+                  >
+                    <span>Page 2</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Primary Step Confirmation Action */}
             {!done && !isEditing && signatureVisible && (
-              <div className="pt-5 flex justify-center animate-fadeIn">
+              <div
+                className={`pt-4 justify-center animate-fadeIn ${
+                  paperSettledFlat && notePage === 1 ? 'hidden sm:flex' : 'flex'
+                }`}
+              >
                 <button
                   type="button"
                   onClick={handleAcknowledge}

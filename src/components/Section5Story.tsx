@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { BookOpen, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
+import { BookOpen, CheckCircle2, ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react';
 import { TranslationContent } from '../data/birthdayData';
 import { soundManager } from '../utils/sound';
 import { CompletionContinueBlock, StepStatus, StepStatusBadge } from './StepProgressionUI';
@@ -124,6 +124,15 @@ export const Section5Story: React.FC<Section5Props> = ({
     });
   };
 
+  const handlePrevMemory = () => {
+    runGuarded(() => {
+      if (currentIndex <= 0) return;
+      soundManager.playTypingClick();
+      setTurnDirection('backward');
+      setCurrentIndex((prev) => Math.max(prev - 1, 0));
+    });
+  };
+
   const handleSelectUnlockedMemory = (idx: number) => {
     const maxSelectable = Math.min(confirmedCount, totalMemories - 1);
     if (idx > maxSelectable || idx === currentIndex) return;
@@ -175,7 +184,7 @@ export const Section5Story: React.FC<Section5Props> = ({
   const actionReady = prefersReducedMotion || slideStep >= 5 || isCurrentConfirmed;
 
   return (
-    <section className="w-full min-h-dvh pt-16 sm:pt-20 pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#12161F] via-[#1B1E28] to-[#12161F] relative overflow-x-hidden">
+    <section className="w-full min-h-dvh pt-16 sm:pt-18 pb-10 sm:pb-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#12161F] via-[#1B1E28] to-[#12161F] relative overflow-x-hidden">
       {/* Subtle nostalgic warm vignette */}
       <div
         aria-hidden="true"
@@ -335,16 +344,29 @@ export const Section5Story: React.FC<Section5Props> = ({
             </div>
 
             <div
-              className={`transition-all duration-300 ${
+              className={`flex flex-wrap items-center justify-between gap-2.5 transition-all duration-300 ${
                 actionReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1.5 pointer-events-none'
               }`}
             >
+              {currentIndex > 0 ? (
+                <button
+                  type="button"
+                  onClick={handlePrevMemory}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#252A38] border border-[#D6B98C]/25 text-[#F2EDE3]/85 hover:text-[#F2EDE3] font-sans font-medium text-sm transition-all active:scale-[0.98]"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>{prevLabel || 'Previous'}</span>
+                </button>
+              ) : (
+                <div className="hidden sm:block" />
+              )}
+
               {!isCurrentConfirmed ? (
                 <button
                   type="button"
                   onClick={handleConfirmMemory}
                   disabled={!actionReady}
-                  className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#D6B98C] text-[#141923] font-sans font-semibold text-sm hover:bg-[#e3caa0] transition-all shadow-md active:scale-[0.98]"
+                  className="min-h-[46px] flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#D6B98C] text-[#141923] font-sans font-semibold text-sm hover:bg-[#e3caa0] transition-all shadow-md active:scale-[0.98]"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{content.confirmReadBtn}</span>
@@ -354,7 +376,7 @@ export const Section5Story: React.FC<Section5Props> = ({
                   <button
                     type="button"
                     onClick={handleNextMemory}
-                    className="min-h-[46px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#D6B98C] text-[#141923] font-sans font-bold text-sm hover:bg-[#e3caa0] transition-all shadow-md active:scale-[0.98] animate-fadeIn"
+                    className="min-h-[46px] flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#D6B98C] text-[#141923] font-sans font-bold text-sm hover:bg-[#e3caa0] transition-all shadow-md active:scale-[0.98] animate-fadeIn"
                   >
                     <span>{content.nextMemoryBtn}</span>
                     <ArrowRight className="w-4 h-4" />

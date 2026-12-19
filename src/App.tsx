@@ -9,12 +9,9 @@ import { Section6Note } from './components/Section6Note';
 import { Section7Celebration } from './components/Section7Celebration';
 import { GiftOpeningExperience } from './components/GiftOpeningExperience';
 import { birthdayData } from './data/birthdayData';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { soundManager } from './utils/sound';
 import { MotionStage, getPrefersReducedMotion } from './animation';
 import { MusicStatusIndicator } from './components/MusicStatusIndicator';
-import { ScrollGuidanceNotice } from './components/ScrollGuidanceNotice';
-import { GameTutorialOverlay } from './components/GameTutorialOverlay';
 
 const INITIAL_COMPLETED = [false, false, false, false, false, false, false];
 
@@ -27,21 +24,11 @@ export default function App() {
   const [maxUnlockedSection, setMaxUnlockedSection] = useState<number>(0);
   const [hasCelebratedFinal, setHasCelebratedFinal] = useState<boolean>(false);
 
-  const [language, setLanguage] = useState<'en' | 'tanglish'>(() => {
-    const saved = localStorage.getItem('beyond_syllabus_lang');
-    return saved === 'tanglish' || saved === 'en' ? saved : 'en';
-  });
-  const [isLangSwapping, setIsLangSwapping] = useState(false);
   const [isSectionTransitioning, setIsSectionTransitioning] = useState(false);
   const [transitionDirection, setTransitionDirection] = useState<'forward' | 'backward'>('forward');
   const currentSectionRef = useRef(currentSection);
   currentSectionRef.current = currentSection;
-  const langTimerRef = useRef<number | null>(null);
   const navTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    localStorage.setItem('beyond_syllabus_lang', language);
-  }, [language]);
 
   useEffect(() => {
     const handleFirstGesture = () => {
@@ -64,9 +51,6 @@ export default function App() {
       window.removeEventListener('click', handleFirstGesture, true);
       window.removeEventListener('touchend', handleFirstGesture, true);
       window.removeEventListener('keydown', handleFirstGesture, true);
-      if (langTimerRef.current !== null) {
-        window.clearTimeout(langTimerRef.current);
-      }
       if (navTimerRef.current !== null) {
         window.clearTimeout(navTimerRef.current);
       }
@@ -99,18 +83,7 @@ export default function App() {
     }, 135);
   }, []);
 
-  const d = birthdayData[language];
-
-  const handleToggleLanguage = () => {
-    if (langTimerRef.current !== null) {
-      window.clearTimeout(langTimerRef.current);
-    }
-    setIsLangSwapping(true);
-    langTimerRef.current = window.setTimeout(() => {
-      setLanguage((prev) => (prev === 'en' ? 'tanglish' : 'en'));
-      setIsLangSwapping(false);
-    }, 140);
-  };
+  const d = birthdayData.en;
 
   const markSectionComplete = useCallback((idx: number) => {
     setCompletedSections((prev) => {
@@ -192,39 +165,31 @@ export default function App() {
 
   if (showGiftExperience) {
     return (
-      <>
-        <GiftOpeningExperience
-          key={giftSessionKey}
-          onComplete={handleCompleteGiftExperience}
-        />
-        <GameTutorialOverlay currentSection={0} />
-      </>
+      <GiftOpeningExperience
+        key={giftSessionKey}
+        onComplete={handleCompleteGiftExperience}
+      />
     );
   }
 
-  const isCurrentCompleted = completedSections[currentSection];
-
   return (
     <div className="min-h-screen bg-[#182333] text-[#F2EDE3] flex flex-col font-sans selection:bg-[#D6B98C] selection:text-[#182333]">
-      {/* Top Navbar */}
+      {/* Top Navbar with 7-Stage Milestone Progress Tracker */}
       <Navbar
         currentSection={currentSection}
         maxUnlockedSection={maxUnlockedSection}
         completedSections={completedSections}
         onSelectSection={handleSelectSection}
         onReplayGift={handleReplayGiftExperience}
-        language={language}
-        onToggleLanguage={handleToggleLanguage}
         sectionsList={d.nav.sections}
-        toggleLabel={d.nav.languageToggle}
         lockedHint={d.nav.lockedHint}
       />
 
-      {/* Main Section Content with Smooth Directional Scene & Language Transitions */}
+      {/* Main Section Content with Smooth Directional Scene Transitions */}
       <main
         key={sessionKey}
-        className={`flex-1 bg-[#182333] transition-opacity duration-150 ${
-          isLangSwapping ? 'opacity-65' : isSectionTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        className={`flex-1 bg-[#182333] pt-9 lg:pt-0 transition-opacity duration-150 ${
+          isSectionTransitioning ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
         <MotionStage
@@ -302,6 +267,7 @@ export default function App() {
               content={d.section7}
               hasCelebrated={hasCelebratedFinal}
               onCelebrationStarted={handleCelebrationStarted}
+              onComplete={() => markSectionComplete(6)}
               onRestart={handleRestartExperience}
             />
           )}
@@ -313,8 +279,6 @@ export default function App() {
           <MusicStatusIndicator compact />
         </div>
       )}
-      <ScrollGuidanceNotice currentSection={currentSection} />
-      <GameTutorialOverlay currentSection={currentSection + 1} />
     </div>
   );
 }

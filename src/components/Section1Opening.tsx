@@ -113,7 +113,7 @@ export const Section1Opening: React.FC<Section1Props> = ({ content, onOpen }) =>
 
   return (
     <section
-      className={`w-full min-h-dvh flex flex-col items-center justify-center px-4 pt-16 sm:pt-20 pb-8 sm:pb-12 relative overflow-hidden bg-gradient-to-b from-[#161224] via-[#211A32] to-[#162030] transition-opacity duration-500 ${
+      className={`w-full min-h-dvh flex flex-col items-center justify-center px-4 pt-14 sm:pt-18 pb-6 sm:pb-10 relative overflow-hidden bg-gradient-to-b from-[#161224] via-[#211A32] to-[#162030] transition-opacity duration-500 ${
         atmosphereReady ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -170,7 +170,7 @@ export const Section1Opening: React.FC<Section1Props> = ({ content, onOpen }) =>
       </div>
 
       {/* Hero Composition */}
-      <div className="max-w-2xl w-full mx-auto text-center relative z-10 space-y-5 sm:space-y-6">
+      <div className="max-w-2xl w-full mx-auto text-center relative z-10 space-y-4 sm:space-y-6">
         {/* Step 3: Celebratory Tag */}
         <div
           className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#251E36]/90 border border-[#D6B98C]/45 text-[#D6B98C] text-xs font-mono tracking-widest shadow-sm transition-all duration-500 ${
@@ -204,9 +204,9 @@ export const Section1Opening: React.FC<Section1Props> = ({ content, onOpen }) =>
         </div>
 
         {/* Step 3 (Title) & Step 6 (Supporting Subtitle) */}
-        <div className="space-y-4 px-1">
+        <div className="space-y-3 sm:space-y-4 px-1">
           <h1
-            className={`text-4xl sm:text-6xl font-serif font-bold text-[#F7F1E6] leading-[1.08] drop-shadow-sm transition-all duration-600 ${
+            className={`text-3xl sm:text-6xl font-serif font-bold text-[#F7F1E6] leading-[1.08] drop-shadow-sm transition-all duration-600 ${
               headingVisible
                 ? prefersReducedMotion
                   ? 'opacity-100'

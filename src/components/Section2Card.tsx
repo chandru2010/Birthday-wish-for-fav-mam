@@ -132,7 +132,7 @@ export const Section2Card: React.FC<Section2Props> = ({
     : 0;
 
   return (
-    <section className="w-full min-h-dvh pt-16 sm:pt-20 pb-20 px-4 sm:px-6 flex flex-col justify-center items-center bg-gradient-to-b from-[#1E182C] via-[#251E35] to-[#1A1527] overflow-x-hidden">
+    <section className="w-full min-h-dvh pt-16 sm:pt-18 pb-10 sm:pb-12 px-4 sm:px-6 flex flex-col justify-center items-center bg-gradient-to-b from-[#1E182C] via-[#251E35] to-[#1A1527] overflow-x-hidden">
       <div className="max-w-3xl w-full mx-auto flex flex-col items-center">
         <div className="text-center space-y-1.5 mb-3 sm:mb-4">
           <StaggerItem order={1} className="flex flex-wrap items-center justify-center gap-2">

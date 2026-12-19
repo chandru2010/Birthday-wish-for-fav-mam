@@ -20,6 +20,7 @@ interface Section7Props {
   content: TranslationContent['section7'];
   hasCelebrated: boolean;
   onCelebrationStarted: () => void;
+  onComplete?: () => void;
   onRestart: () => void;
 }
 
@@ -59,6 +60,7 @@ export const Section7Celebration: React.FC<Section7Props> = ({
   content,
   hasCelebrated,
   onCelebrationStarted,
+  onComplete,
   onRestart
 }) => {
   const [isMuted, setIsMuted] = useState(() => soundManager.getMuted());
@@ -75,6 +77,8 @@ export const Section7Celebration: React.FC<Section7Props> = ({
   const celebratedOnMountRef = useRef(hasCelebrated);
   const onCelebrationStartedRef = useRef(onCelebrationStarted);
   onCelebrationStartedRef.current = onCelebrationStarted;
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
   const { step, prefersReducedMotion, runTimeline } = useAnimationSequence({
     initialPhase: celebratedOnMountRef.current ? 'completed' : 'entering',
     initialStep: celebratedOnMountRef.current ? 7 : 0
@@ -181,7 +185,14 @@ export const Section7Celebration: React.FC<Section7Props> = ({
         }
       }, // 6. Confetti choreography + celebration BGM drop
       { phase: 'revealing', step: 6, delayMs: 300 }, // 7. Final dedication & audio controls
-      { phase: 'completed', step: 7, delayMs: 1450 } // 8. Celebration complete & Restart ready
+      {
+        phase: 'completed',
+        step: 7,
+        delayMs: 1450,
+        onEnter: () => {
+          onCompleteRef.current?.();
+        }
+      } // 8. Celebration complete & Restart ready
     ]);
   }, [runTimeline]);
 

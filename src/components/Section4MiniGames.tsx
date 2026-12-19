@@ -5,6 +5,7 @@ import {
   Code2,
   Cake,
   Trophy,
+  ChevronLeft,
   ChevronRight,
   HelpCircle,
   RotateCcw,
@@ -631,7 +632,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
   const pythonPatchedPreview = selectedPythonOption === 'a' || pythonSuccess;
 
   return (
-    <section className="relative w-full min-h-dvh pt-16 sm:pt-20 pb-20 px-3 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#060B14] via-[#0B1424] to-[#060B14] overflow-x-hidden">
+    <section className="relative w-full min-h-dvh pt-16 sm:pt-18 pb-10 sm:pb-12 px-3 sm:px-6 lg:px-8 flex flex-col justify-center bg-gradient-to-b from-[#060B14] via-[#0B1424] to-[#060B14] overflow-x-hidden">
       <ConfettiCanvas
         active={confettiBurst.id > 0}
         burstSignal={confettiBurst}
@@ -671,12 +672,12 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
           </StaggerItem>
         </div>
 
-        {/* Achievement Modules */}
-        <div className="max-w-4xl mx-auto w-full mb-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-2.5">
+        {/* Achievement Modules (Compact 3-column strip on mobile to avoid vertical stacking) */}
+        <div className="max-w-4xl mx-auto w-full mb-3 grid grid-cols-3 gap-1.5 sm:gap-2.5">
           {achievementCards.map((ach, idx) => (
             <div
               key={ach.id}
-              className={`rounded-xl p-2.5 sm:p-3 border transition-all duration-300 flex items-center sm:items-start gap-2.5 ${
+              className={`rounded-xl p-2 sm:p-3 border transition-all duration-300 flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-1.5 sm:gap-2.5 ${
                 entranceStep >= 1 || prefersReducedMotion
                   ? 'translate-y-0'
                   : 'opacity-0 translate-y-2.5'
@@ -694,7 +695,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
               }
             >
               <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                   ach.unlocked
                     ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300'
                     : 'bg-[#070d17] border-slate-700/70 text-slate-400'
@@ -702,19 +703,19 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
               >
                 {ach.unlocked ? ach.icon : <Lock className="w-3.5 h-3.5" />}
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300/75">
+              <div className="min-w-0 flex-1 w-full">
+                <div className="flex items-center justify-center sm:justify-between gap-1">
+                  <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-cyan-300/75 truncate">
                     {ach.code}
                   </span>
                   <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
+                    className={`hidden sm:block w-2 h-2 rounded-full shrink-0 ${
                       ach.unlocked ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-600'
                     }`}
                   />
                 </div>
                 <p
-                  className={`text-xs font-mono font-bold truncate mt-0.5 ${
+                  className={`text-[10px] sm:text-xs font-mono font-bold truncate mt-0.5 ${
                     ach.unlocked ? 'text-emerald-300' : 'text-slate-200'
                   }`}
                 >
@@ -1321,11 +1322,12 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                           frostingIndex={selectedFrosting}
                           toppingIndex={selectedTopping}
                           candleIndex={selectedCandle}
-                          size="lg"
+                          size="sm"
                           lit={cakeIsLit}
                           showToppings={cakeShowToppings}
                           showCandles={cakeShowCandles}
                           animateEntrance={false}
+                          className="sm:w-56 sm:h-48"
                         />
                       </div>
 
@@ -1555,6 +1557,49 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                             ))}
                           </div>
                         )}
+
+                        {/* Step-by-step Mobile Parameter Navigation (Preserves free tab switching above) */}
+                        <div className="pt-2 border-t border-cyan-400/15 flex items-center justify-between gap-2">
+                          {(() => {
+                            const order = ['flavor', 'frosting', 'topping', 'candles'] as const;
+                            const idx = order.indexOf(cakeMobileParam);
+                            const prevParam = idx > 0 ? order[idx - 1] : null;
+                            const nextParam = idx < order.length - 1 ? order[idx + 1] : null;
+                            return (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={!prevParam || isBuildingCake}
+                                  onClick={() => {
+                                    if (!prevParam) return;
+                                    soundManager.playTypingClick();
+                                    setCakeMobileParam(prevParam);
+                                  }}
+                                  className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0d1726] border border-cyan-400/20 text-[11px] font-mono text-slate-200 disabled:opacity-35 transition-all"
+                                >
+                                  <ChevronLeft className="w-3.5 h-3.5" />
+                                  <span>Prev</span>
+                                </button>
+                                <span className="text-[10px] font-mono text-cyan-300/80">
+                                  {idx + 1} / 4
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={!nextParam || isBuildingCake}
+                                  onClick={() => {
+                                    if (!nextParam) return;
+                                    soundManager.playTypingClick();
+                                    setCakeMobileParam(nextParam);
+                                  }}
+                                  className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-cyan-400/15 border border-cyan-400/40 text-[11px] font-mono text-cyan-200 font-semibold disabled:opacity-35 transition-all"
+                                >
+                                  <span>Next</span>
+                                  <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            );
+                          })()}
+                        </div>
                       </div>
 
                       {/* Desktop Full Grid */}

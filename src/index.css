@@ -416,15 +416,13 @@
   }
 }
 
-@keyframes scrollArrowFloat {
+@keyframes milestonePulse {
   0%,
   100% {
-    transform: translateY(0px);
-    opacity: 0.55;
+    box-shadow: 0 0 0 0 rgba(214, 185, 140, 0.35), 0 0 10px rgba(214, 185, 140, 0.25);
   }
   50% {
-    transform: translateY(7px);
-    opacity: 0.92;
+    box-shadow: 0 0 0 4px rgba(214, 185, 140, 0.08), 0 0 16px rgba(214, 185, 140, 0.45);
   }
 }
 
@@ -678,8 +676,16 @@
   animation: floatGentle 5s ease-in-out infinite;
 }
 
-.animate-scrollArrowFloat {
-  animation: scrollArrowFloat 2.1s ease-in-out infinite;
+.animate-milestonePulse {
+  animation: milestonePulse 2.4s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .animate-confettiDrift {
@@ -739,7 +745,7 @@
   .animate-goldDustFloat,
   .animate-stageConfettiFall,
   .animate-floatGentle,
-  .animate-scrollArrowFloat,
+  .animate-milestonePulse,
   .animate-confettiDrift,
   .animate-candleFlicker,
   .animate-candleFlickerAlt,
