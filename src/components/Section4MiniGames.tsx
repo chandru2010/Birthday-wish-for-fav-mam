@@ -33,6 +33,8 @@ import {
   useAnimationSequence
 } from '../animation';
 
+import type { MascotGuideContext, CakeParamId } from './CsMascotAssistant';
+
 interface Section4Props {
   content: TranslationContent['section4'];
   statusLabels: TranslationContent['nav']['statusLabels'];
@@ -42,6 +44,7 @@ interface Section4Props {
   onPrev?: () => void;
   prevLabel?: string;
   sectionTitle?: string;
+  onGuideContextChange?: (ctx: MascotGuideContext) => void;
 }
 
 type GameTab = 'binary' | 'python' | 'cake' | 'quiz';
@@ -146,7 +149,8 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
   onNext,
   onPrev,
   prevLabel,
-  sectionTitle
+  sectionTitle,
+  onGuideContextChange
 }) => {
   const [activeTab, setActiveTab] = useState<GameTab>('binary');
   const [tabDirection, setTabDirection] = useState<'forward' | 'backward'>('forward');
@@ -203,7 +207,16 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
   );
   const [cakeCreated, setCakeCreated] = useState(isCompleted);
   const [cakeMobileParam, setCakeMobileParam] = useState<'flavor' | 'frosting' | 'topping' | 'candles'>('flavor');
+  const [suggestedCakeParam, setSuggestedCakeParam] = useState<CakeParamId>('flavor');
   const cakeTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    onGuideContextChange?.({
+      miniGameTab: activeTab,
+      cakeParam: suggestedCakeParam,
+      cakeCreated
+    });
+  }, [activeTab, suggestedCakeParam, cakeCreated, onGuideContextChange]);
 
   // Quiz state
   const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
@@ -1419,6 +1432,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                             onClick={() => {
                               soundManager.playTypingClick();
                               setCakeMobileParam(param);
+                              setSuggestedCakeParam(param);
                             }}
                             className={`flex-1 min-h-[36px] px-2 py-1.5 rounded-lg text-[11px] font-mono font-bold whitespace-nowrap transition-all ${
                               active
@@ -1449,6 +1463,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                                 onClick={() => {
                                   soundManager.playTypingClick();
                                   setSelectedFlavor(i);
+                                  setSuggestedCakeParam('frosting');
                                   resetCakeSelectionState();
                                 }}
                                 className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
@@ -1480,6 +1495,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                                 onClick={() => {
                                   soundManager.playTypingClick();
                                   setSelectedFrosting(i);
+                                  setSuggestedCakeParam('topping');
                                   resetCakeSelectionState();
                                 }}
                                 className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
@@ -1511,6 +1527,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                                 onClick={() => {
                                   soundManager.playTypingClick();
                                   setSelectedTopping(i);
+                                  setSuggestedCakeParam('candles');
                                   resetCakeSelectionState();
                                 }}
                                 className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
@@ -1540,6 +1557,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                                 onClick={() => {
                                   soundManager.playTypingClick();
                                   setSelectedCandle(i);
+                                  setSuggestedCakeParam('complete');
                                   resetCakeSelectionState();
                                 }}
                                 className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2 ${
@@ -1574,6 +1592,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                                     if (!prevParam) return;
                                     soundManager.playTypingClick();
                                     setCakeMobileParam(prevParam);
+                                    setSuggestedCakeParam(prevParam);
                                   }}
                                   className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0d1726] border border-cyan-400/20 text-[11px] font-mono text-slate-200 disabled:opacity-35 transition-all"
                                 >
@@ -1590,6 +1609,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                                     if (!nextParam) return;
                                     soundManager.playTypingClick();
                                     setCakeMobileParam(nextParam);
+                                    setSuggestedCakeParam(nextParam);
                                   }}
                                   className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-cyan-400/15 border border-cyan-400/40 text-[11px] font-mono text-cyan-200 font-semibold disabled:opacity-35 transition-all"
                                 >
@@ -1617,6 +1637,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                               onClick={() => {
                                 soundManager.playTypingClick();
                                 setSelectedFlavor(i);
+                                setSuggestedCakeParam('frosting');
                                 resetCakeSelectionState();
                               }}
                               className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
@@ -1648,6 +1669,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                               onClick={() => {
                                 soundManager.playTypingClick();
                                 setSelectedFrosting(i);
+                                setSuggestedCakeParam('topping');
                                 resetCakeSelectionState();
                               }}
                               className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
@@ -1679,6 +1701,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                               onClick={() => {
                                 soundManager.playTypingClick();
                                 setSelectedTopping(i);
+                                setSuggestedCakeParam('candles');
                                 resetCakeSelectionState();
                               }}
                               className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2.5 ${
@@ -1708,6 +1731,7 @@ export const Section4MiniGames: React.FC<Section4Props> = ({
                               onClick={() => {
                                 soundManager.playTypingClick();
                                 setSelectedCandle(i);
+                                setSuggestedCakeParam('complete');
                                 resetCakeSelectionState();
                               }}
                               className={`min-h-[44px] w-full text-left px-3 py-2 rounded-lg border transition-all active:scale-[0.98] flex items-center gap-2 ${

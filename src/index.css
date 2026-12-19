@@ -426,6 +426,76 @@
   }
 }
 
+@keyframes mascotBob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes mascotWave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-18deg);
+  }
+  40% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-16deg);
+  }
+  80% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes mascotBlink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes mascotHop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-10px) scale(1.06);
+  }
+  70% {
+    transform: translateY(1px) scale(0.97);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mascotSparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) translateY(4px);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1) translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.5) translateY(-16px);
+  }
+}
+
 @keyframes confettiDrift {
   0% {
     transform: translateY(-12px) rotate(0deg);
@@ -680,6 +750,29 @@
   animation: milestonePulse 2.4s ease-in-out infinite;
 }
 
+.animate-mascotBob {
+  animation: mascotBob 3.2s ease-in-out infinite;
+}
+
+.animate-mascotWave {
+  transform-origin: 18px 40px;
+  animation: mascotWave 1.6s ease-in-out 2;
+}
+
+.animate-mascotBlink {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: mascotBlink 4.6s ease-in-out infinite;
+}
+
+.animate-mascotHop {
+  animation: mascotHop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-mascotSparkle {
+  animation: mascotSparkle 1.1s ease-out forwards;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -746,6 +839,11 @@
   .animate-stageConfettiFall,
   .animate-floatGentle,
   .animate-milestonePulse,
+  .animate-mascotBob,
+  .animate-mascotWave,
+  .animate-mascotBlink,
+  .animate-mascotHop,
+  .animate-mascotSparkle,
   .animate-confettiDrift,
   .animate-candleFlicker,
   .animate-candleFlickerAlt,

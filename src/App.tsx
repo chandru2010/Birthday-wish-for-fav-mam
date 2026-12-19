@@ -12,6 +12,7 @@ import { birthdayData } from './data/birthdayData';
 import { soundManager } from './utils/sound';
 import { MotionStage, getPrefersReducedMotion } from './animation';
 import { MusicStatusIndicator } from './components/MusicStatusIndicator';
+import { CsMascotAssistant, MascotGuideContext } from './components/CsMascotAssistant';
 
 const INITIAL_COMPLETED = [false, false, false, false, false, false, false];
 
@@ -23,6 +24,11 @@ export default function App() {
   const [completedSections, setCompletedSections] = useState<boolean[]>(INITIAL_COMPLETED);
   const [maxUnlockedSection, setMaxUnlockedSection] = useState<number>(0);
   const [hasCelebratedFinal, setHasCelebratedFinal] = useState<boolean>(false);
+  const [guideContext, setGuideContext] = useState<MascotGuideContext>({
+    miniGameTab: 'binary',
+    cakeParam: 'flavor',
+    cakeCreated: false
+  });
 
   const [isSectionTransitioning, setIsSectionTransitioning] = useState(false);
   const [transitionDirection, setTransitionDirection] = useState<'forward' | 'backward'>('forward');
@@ -165,10 +171,18 @@ export default function App() {
 
   if (showGiftExperience) {
     return (
-      <GiftOpeningExperience
-        key={giftSessionKey}
-        onComplete={handleCompleteGiftExperience}
-      />
+      <>
+        <GiftOpeningExperience
+          key={giftSessionKey}
+          onComplete={handleCompleteGiftExperience}
+        />
+        <CsMascotAssistant
+          currentSection={0}
+          isCompleted={false}
+          completedCount={0}
+          isGiftOpening
+        />
+      </>
     );
   }
 
@@ -236,6 +250,7 @@ export default function App() {
               onPrev={handlePrevSection}
               prevLabel={d.nav.prevBtn}
               sectionTitle={`04 / 07 — ${d.nav.sections[3]}`}
+              onGuideContextChange={setGuideContext}
             />
           )}
           {currentSection === 4 && (
@@ -279,6 +294,12 @@ export default function App() {
           <MusicStatusIndicator compact />
         </div>
       )}
+      <CsMascotAssistant
+        currentSection={currentSection}
+        isCompleted={Boolean(completedSections[currentSection])}
+        completedCount={completedSections.filter(Boolean).length}
+        guideContext={guideContext}
+      />
     </div>
   );
 }
